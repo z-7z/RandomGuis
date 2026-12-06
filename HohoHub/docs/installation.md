@@ -4,7 +4,7 @@ Arena Hub is a **single-file** script. There is no build step, no module folder 
 upload and no external library to install.
 
 - Script: [`../src/ArenaHub.lua`](../src/ArenaHub.lua)
-- Version: `4.0.0`
+- Version: `4.1.0`
 
 ---
 
@@ -35,6 +35,9 @@ wrapped in `pcall`. The dashboard will still render without the optional ones.
 The interface appears in the centre of the screen. The window is re-created (and
 the previous instance removed) if the script is executed again.
 
+On a touch device the same file boots the **mobile shell** instead of the floating
+window — see section 6 below.
+
 ### Option B — loader
 
 ```lua
@@ -56,8 +59,8 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/RandomGuis/main/
    visible "theme flash".
 3. The `ArenaHub` ScreenGui is created in `gethui()`, CoreGui, or `PlayerGui` (in
    that order of preference).
-4. The shell is built: window, header, navigation, status bar, watermark, then all
-   five pages.
+4. The shell is built. Desktop: window, header, navigation, status bar, watermark.
+   Touch: full-screen window, compact header, navigation bar, then all five pages.
 5. Icons are resolved progressively: cached files are used immediately, missing
    ones are downloaded in a background task and swapped into place.
 6. A welcome toast appears after one second.
@@ -65,7 +68,8 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/RandomGuis/main/
 If something goes wrong, the console prints:
 
 ```
-[Arena Hub] v4.0.0 initialised · 5 pages · UI-only build
+[Arena Hub] v4.1.0 initialised · 5 pages · desktop layout · UI-only build
+[Arena Hub] v4.1.0 initialised · 5 pages · mobile layout · UI-only build
 ```
 
 or
@@ -91,7 +95,49 @@ To wipe everything, delete the `HohoHub` folder and re-execute the script.
 
 ---
 
-## 5. Icons
+## 5. Desktop vs touch layout
+
+The script chooses one of two shells at boot:
+
+```lua
+local IS_TOUCH_DEVICE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+```
+
+| | Desktop shell | Touch shell |
+|---|---|---|
+| Window | Floating `960 × 620`, draggable, minimisable | Full screen, fixed, `margin` inset per side |
+| Navigation | Header tabs Home / Pages / Credits + dropdown | Five-tab bar pinned to the bottom |
+| Pages | Absolute layouts fitted to the window | Scrolling frames (`AutomaticCanvasSize = Y`) |
+| Typography | Fixed sizes × `UIScale` | Derived from the viewport, clamped per element |
+| UI scale slider | Yes | No — shows `ADAPTIVE` instead |
+| Hide shortcut | `RightShift` | None (use the close button or the API) |
+| Width cap | `960 px` design canvas | Content centred at a maximum of `720 px` on tablets |
+
+Touch metrics come from `computeMobileMetrics()` in the `09 · MOBILE LAYOUT`
+section:
+
+| Token | Formula (basis = `min(viewport.X, viewport.Y)`) |
+|---|---|
+| `pad` | `clamp(basis / 34, 14, 34)` |
+| `gap` | `clamp(basis / 70, 8, 22)` |
+| `body` | `clamp(basis / 46, 12, 26)` |
+| `small` | `clamp(basis / 66, 10, 19)` |
+| `title` | `clamp(basis / 25, 20, 46)` |
+| `touch` | `clamp(basis × 0.085, 42, 84)` |
+| `nav` | `clamp(basis × 0.118, 56, 112)` |
+| `header` | `clamp(basis × 0.105, 52, 104)` |
+| `icon` | derived from `touch`, clamped to `16–32` |
+| `scale` | `clamp(basis / 780, 1, 1.6)` — used by switches and sliders |
+
+If you want to force one shell on a hybrid device, edit the `IS_TOUCH_DEVICE` line
+after pasting (for example `local IS_TOUCH_DEVICE = true`).
+
+Tablet note: on a `1024 × 768` screen the mobile shell keeps the page column at
+`720 px` and centres it, so text does not stretch across the whole display.
+
+---
+
+## 6. Icons
 
 Icons use the public Iconify API:
 
@@ -118,7 +164,7 @@ Detailed asset table: [assets.md](assets.md).
 
 ---
 
-## 6. Updating
+## 7. Updating
 
 1. Delete or replace `src/ArenaHub.lua` with the new version.
 2. Re-execute. The old GUI is destroyed automatically.
@@ -127,7 +173,7 @@ Detailed asset table: [assets.md](assets.md).
 
 ---
 
-## 7. Removing
+## 8. Removing
 
 - Click the close button (confirmation dialog) or call `getgenv().ArenaHub.Close()`.
 - Delete `HohoHub/settings.json` and the `HohoHub` folder if you also want to remove
@@ -137,15 +183,17 @@ Reloading the game removes the interface; only the settings file persists.
 
 ---
 
-## 8. Compatibility checklist
+## 9. Compatibility checklist
 
 | Situation | Behaviour |
 |---|---|
 | Executor without file API | UI works, presets are session-only, storage card says "memory only" |
 | Executor without `getcustomasset` | UI works, icons remain blank |
 | `gethui` unavailable | Attaches to CoreGui, then PlayerGui |
-| Mobile / touch | Touch dragging, tapping and slider dragging are supported |
-| Small viewport | Automatic `UIScale` keeps the window on screen (clamped) |
+| Mobile / touch | Dedicated mobile shell: bottom tab bar, scrolling pages, adaptive type |
+| Phone in landscape | Same shell; metrics use the smaller viewport axis |
+| Tablet | Mobile shell with a `720 px` centred content column |
+| Small desktop viewport | Automatic `UIScale` keeps the window on screen (clamped) |
 | Re-execution | Previous `ArenaHub` ScreenGui is destroyed first |
 
 Next: [usage.md](usage.md) · [troubleshooting.md](troubleshooting.md)

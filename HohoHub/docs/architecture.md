@@ -4,7 +4,7 @@
 numbered sections. There is no loader, no require, no build step and no global
 namespace pollution beyond the small public API table.
 
-Line references below match **v4.0.0**.
+Line references below match **v4.1.0**.
 
 ---
 
@@ -12,15 +12,16 @@ Line references below match **v4.0.0**.
 
 | Section | Lines | Contents |
 |---|---|---|
-| `01 · Services & executor bridge` | 37–113 | Services, player/camera handles, capability probing |
-| `02 · Theme, icons & fonts` | 115–199 | `Palette`, `Icons`, `fontFace`, `Faces` |
-| `03 · Persistent settings store` | 203–422 | Defaults, hex helpers, `Storage.*`, profile CRUD |
-| `04 · Utilities` | 425–608 | `create`, `corner`, `stroke`, `gradient`, `padding`, `tween`, `addShadow`, `textLabel`, `divider` |
-| `05 · Accent / icon / shadow runtime` | 612–735 | `onAccent`, `applyAccent`, `applyShadows`, icon download + cache + `bindIcon` |
-| `06 · Reusable components` | 738–1724 | `Components.*`, toasts, modal dialog |
-| `07 · Application shell` | 1726–2558 | GUI parent, `buildInterface` (window, header, nav, status, watermark, dropdown, drag) |
-| `08 · Pages` | 2558–4419 | `buildHome`, `buildConfig`, `buildMisc`, `buildSettings`, `buildCredits` |
-| `09 · Navigation, keys & boot` | 4419–end | `markNavigation`, `Nav.show`, `App.syncSettings`, runtime loops, `boot` |
+| `01 · Services & executor bridge` | 37–114 | Services, player/camera handles, capability probing |
+| `02 · Theme, icons & fonts` | 115–202 | `Palette`, `Icons`, `fontFace`, `Faces` |
+| `03 · Persistent settings store` | 203–424 | Defaults, hex helpers, `Storage.*`, profile CRUD |
+| `04 · Utilities` | 425–611 | `create`, `corner`, `stroke`, `gradient`, `padding`, `tween`, `addShadow`, `textLabel`, `divider` |
+| `05 · Accent / icon / shadow runtime` | 612–737 | `onAccent`, `applyAccent`, `applyShadows`, icon download + cache + `bindIcon` |
+| `06 · Reusable components` | 738–1774 | `Components.*`, toasts, modal dialog |
+| `07 · Application shell` | 1775–2606 | GUI parent, `buildInterface` (window, header, nav, status, watermark, dropdown, drag) |
+| `08 · Pages` | 2607–4467 | `buildHome`, `buildConfig`, `buildMisc`, `buildSettings`, `buildCredits` |
+| `09 · Mobile layout` | 4468–6606 | Touch detection, `computeMobileMetrics`, five mobile pages, `buildMobileShell`, `buildMobile` |
+| `10 · Navigation, keys & boot` | 6609–end | `markNavigation`, `Nav.show`, `App.syncSettings`, runtime loops, shell branch in `boot` |
 
 Shared locals declared at the top (before anything else) so every function can
 reference them regardless of file order:
@@ -47,13 +48,22 @@ pcall(Storage.load)                 read HohoHub/settings.json (optional)
         │
         ├── applySnapshot(settings)  accent, scale, toggles, profile
         ▼
-buildInterface()                    ScreenGui → Root → window
-        │                           header, nav, status bar, watermark, dropdown, drag
-        ├── buildHome()
-        ├── buildConfig()            all five pages are built eagerly
-        ├── buildMisc()              (hidden until navigation shows them)
-        ├── buildSettings()
-        └── buildCredits()
+IS_TOUCH_DEVICE  (TouchEnabled and not KeyboardEnabled)
+        │
+        ├── false ──► buildInterface()        ScreenGui → Root → window
+        │             buildHome()             header, nav, status bar,
+        │             buildConfig()           watermark, dropdown, drag
+        │             buildMisc()             five pages built eagerly,
+        │             buildSettings()         hidden until navigation
+        │             buildCredits()
+        │
+        └── true  ──► buildMobile()           full-screen shell
+                      buildMobileShell()      compact header, tab bar
+                      buildMobileHome()       scrolling pages
+                      buildMobileConfig()
+                      buildMobileMisc()
+                      buildMobileSettings()
+                      buildMobileCredits()
         ▼
 bindNavigationAccent()
 Nav.show("Home", { instant = true })
@@ -61,7 +71,7 @@ App.syncSettings()                  push Settings into every control
 startRuntime()                      FPS meter, ping meter, RightShift bind, welcome toast
         ▼
 getgenv().ArenaHub = { … }          public API
-print("[Arena Hub] v4.0.0 …")
+print("[Arena Hub] v4.1.0 …")       mode is printed as desktop or mobile
 ```
 
 The whole sequence is wrapped once:
@@ -241,10 +251,17 @@ Nav.show(name, { instant = false })
 1. Resolve `Pages[name]`; bail out for unknown names.
 2. Map subpages (`Config`/`Misc`/`Settings`) to the **Pages** tab.
 3. Restore from minimised state and close the dropdown.
-4. Fade/slide the previous `CanvasGroup` out (0.16 s, −14 px), then hide it.
-5. Show the target, slide from +18 px and fade in (0.28 s).
-6. `markNavigation(navKey)` repaints tabs and tweens the indicator to
-   `325 + nav.positions[navKey] + 50`.
+4. If the requested page is already active, re-tap behaviour applies: the mobile
+   scroll frame animates back to `CanvasPosition = 0` and the call returns.
+5. Fade/slide the previous `CanvasGroup` out (0.16 s, −14 px), then hide it.
+6. Show the target, slide from +18 px and fade in (0.28 s).
+7. `markNavigation(navKey)` repaints tabs. On desktop it tweens the sliding
+   indicator to `325 + nav.positions[navKey] + 50`; on touch `Nav.indicator` is nil
+   and the active tab simply gets an accent background (transparency `0.12`).
+
+`navKey` resolution prefers a direct `Nav.buttons[name]` entry, which is how the
+mobile shell registers all five pages as top-level tabs. Desktop keeps the
+Home / Pages / Credits grouping with the dropdown fallback.
 
 All pages are `CanvasGroup`s so a single `GroupTransparency` tween fades the whole
 subtree. `newPage` falls back to a plain `Frame` if `CanvasGroup` cannot be created;
@@ -387,7 +404,88 @@ on `App.modal` so only one can exist at a time.
 
 ---
 
-## 12. Background activity
+## 12. Mobile layout
+
+The touch shell is its own module (`09 · Mobile layout`), not a scaled desktop
+window. It shares the theme, the component library, the settings store, the accent
+pipeline and the page registry, then lays everything out again for a phone.
+
+### Metrics
+
+```lua
+local basis = math.min(viewport.X, viewport.Y)
+pad    = clamp(basis / 34,  14, 34)
+gap    = clamp(basis / 70,   8, 22)
+body   = clamp(basis / 46,  12, 26)
+small  = clamp(basis / 66,  10, 19)
+title  = clamp(basis / 25,  20, 46)
+touch  = clamp(basis * 0.085, 42, 84)
+nav    = clamp(basis * 0.118, 56, 112)
+header = clamp(basis * 0.105, 52, 104)
+icon   = clamp(touch * 0.5,  16, 32)
+scale  = clamp(basis / 780,   1, 1.6)
+```
+
+Everything below the shell — heading heights, card heights, switch track size,
+slider height, field height, pill size — is arithmetic on those tokens, so the same
+code covers a `360 × 640` phone and a `1024 × 768` tablet. Panel heights are
+computed from the same expressions used to place their children, so cards always
+end exactly after their last element.
+
+### Shell anatomy
+
+| Layer | Details |
+|---|---|
+| `Window` | Fills the viewport minus `margin` on each side (`margin = clamp(basis * 0.02, 4, 16)`), radius `radius`, header + page host + tab bar |
+| `Header` | Logo chip, `ARENA` + `HUB` wordmark, `MOBILE EDITION` kicker, hairline rule, status pill (FPS + ping) and close button — no drag, no minimise |
+| `PageHost` | `UDim2.new(1, 0, 1, -(header + nav))`, holds the five `CanvasGroup` pages |
+| `NavBar` | `nav` px tall, centred `NavInner` capped at `720 px`, five equal `TextButton`s |
+| `Watermark` | Optional `ARENA HUB v4.1.0` pill sitting just above the tab bar |
+
+### Pages and scrolling
+
+`mobilePage(name)` returns the `CanvasGroup` from `newPage` plus a child
+`ScrollingFrame`:
+
+```lua
+CanvasSize = UDim2.new(0, 0, 0, 0)
+AutomaticCanvasSize = Enum.AutomaticSize.Y
+ScrollingDirection = Enum.ScrollingDirection.Y
+ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
+```
+
+Children are stacked by a `UIListLayout` (`SortOrder = LayoutOrder`, `Padding = gap`),
+and horizontal padding grows on wide screens so the column never exceeds `720 px`:
+
+```lua
+local contentWidth = math.min(viewport.X * 0.94, 720)
+local sideInset = math.max(pad, floor((viewport.X - contentWidth) / 2))
+```
+
+The scroll frame of each page is registered in `Mobile.scrolls[name]`; `Nav.show`
+uses it to animate back to the top when the user re-taps the active tab.
+
+### Overlays
+
+- Toasts clamp to `App.window.AbsoluteSize.X - 32` (min `240`, max `460`) and are
+  inset above the tab bar through `App.toastInset = nav + gap`.
+- The confirmation dialog clamps to `windowWidth - 40` (min `280`, max `440`) and
+  splits its buttons from the same width, so it never overflows a phone.
+- `App.mobile = true` is what those shared components read; desktop behaviour is
+  untouched when it is `false`.
+
+### Differences from desktop
+
+- No `UIScale` node, no window dragging, no minimise state, no dropdown.
+- No UI-scale slider: typography already follows the viewport (`ADAPTIVE` row).
+- `Nav.indicator` is `nil`; active tabs use a background tint instead of a sliding
+  underline. `markNavigation` handles both cases.
+- `RightShift` still toggles the root if a bluetooth keyboard is attached, but the
+  primary exit is the close button.
+
+---
+
+## 13. Background activity
 
 | Task | Cadence | Cleanup |
 |---|---|---|
@@ -400,11 +498,11 @@ on `App.modal` so only one can exist at a time.
 
 ---
 
-## 13. API surface
+## 14. API surface
 
 ```lua
 getgenv().ArenaHub = {
-    Version = "4.0.0",
+    Version = "4.1.0",
     Pages = { "Home", "Config", "Misc", "Settings", "Credits" },
     Show = function(name) … end,
     Toggle = function() … end,
@@ -418,12 +516,17 @@ ScreenGui when available.
 
 ---
 
-## 14. Verification performed for this release
+## 15. Verification performed for this release
 
 - Lua 5.1 grammar parse of the complete file (no unsupported syntax).
 - Execution against a mocked Roblox API surface: instance tree creation, tweens,
   events, file API, JSON encoding/decoding, navigation across all five pages,
   toggles, sliders, profile save/load/delete, clipboard actions, minimise/restore
   and the close flow.
-- Layout audit of every page at the 960 × 620 canvas to confirm no element exceeds
-  its container or overlaps a sibling.
+- Layout audit of every page at the 960 × 620 desktop canvas to confirm no element
+  exceeds its container or overlaps a sibling.
+- Mobile shell rendered through the same mock at `390 × 844`, `360 × 640` and
+  `1024 × 768`: every card fits its computed height, tab bar clears the safe area,
+  page scrolls reach the last element and no text overlaps artwork.
+- Touch navigation exercised end to end: five tab taps, re-tap scroll-to-top,
+  profile save, toast creation and the close-confirmation cancel path.

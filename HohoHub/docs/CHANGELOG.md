@@ -6,6 +6,46 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 
 ---
 
+## [4.1.0] — 2026-12-06
+
+### Added
+
+- **Mobile / touch shell** — `IS_TOUCH_DEVICE` detection at boot. Phones and tablets
+  get a dedicated full-screen layout instead of the floating desktop window:
+  compact header (logo, wordmark, status pill, close), a five-tab bar pinned to the
+  bottom edge, and a scrolling frame for each of the five pages.
+- **Adaptive metrics** — `computeMobileMetrics()` derives padding, gaps, type scale,
+  tap targets, bar height and card heights from the smaller viewport axis, with
+  clamps for `360 × 640` phones through `1024 × 768` tablets.
+- **Centred content column** — mobile pages cap at `720 px` and centre themselves on
+  wide screens; the tab bar uses the same cap.
+- **Re-tap to scroll** — tapping the already-active bottom tab animates the page back
+  to the top.
+- **Component tuning props** — `Size` / `LayoutOrder` on cards and buttons,
+  `Scale` / `TextSize` / `DescSize` on toggles, `Scale` / `TrackOffset` / `Height` /
+  `TextSize` on sliders, `TextSize` / `IconSize` on fields, `Height` / `TextSize` on
+  keyboard chips.
+- **Docs** — desktop-vs-touch installation notes, a touch usage section, mobile
+  architecture chapter, metric tuning table and a mobile troubleshooting section.
+
+### Changed
+
+- Version bumped to `4.1.0` in the header pill, credits, API table and boot print.
+- Boot print now reports the active layout:
+  `[Arena Hub] v4.1.0 initialised · 5 pages · desktop layout · UI-only build`
+  (or `mobile layout`).
+- Welcome toast copy adapts to the active shell.
+
+### Fixed
+
+- Toast notifications clamp to the window width and honour `App.toastInset`, so they
+  no longer overflow narrow windows or sit under the mobile tab bar.
+- Confirmation dialogs clamp to phone widths and split their buttons from the same
+  measured width.
+- Desktop layout, geometry and interactions are unchanged.
+
+---
+
 ## [4.0.0] — 2026-12-06
 
 ### Added

@@ -1,7 +1,7 @@
 --[[
 	================================================================================
 		ARENA HUB  ·  Premium LuaU Interface
-		Version 4.0.0  ·  Pure LuaU  ·  No external UI libraries
+		Version 4.1.0  ·  Pure LuaU  ·  No external UI libraries
 	================================================================================
 
 		QUICK START
@@ -745,6 +745,7 @@ function Components.card(parent, props)
 		AnchorPoint = props.AnchorPoint or Vector2.new(0, 0),
 		Position = props.Position or UDim2.fromOffset(0, 0),
 		Size = props.Size or UDim2.fromOffset(200, 120),
+		LayoutOrder = props.LayoutOrder or 0,
 		BackgroundColor3 = props.Color or Palette.surface,
 		BackgroundTransparency = props.Transparency or 0,
 		BorderSizePixel = 0,
@@ -903,7 +904,8 @@ function Components.button(parent, props)
 		Name = props.Name or "Button",
 		AnchorPoint = props.AnchorPoint or Vector2.new(0, 0),
 		Position = props.Position or UDim2.fromOffset(0, 0),
-		Size = UDim2.fromOffset(width, height),
+		Size = props.Size or UDim2.fromOffset(width, height),
+		LayoutOrder = props.LayoutOrder or 0,
 		BackgroundColor3 = baseColor,
 		BackgroundTransparency = props.Transparency or 0,
 		AutoButtonColor = false,
@@ -1098,6 +1100,7 @@ function Components.toggle(parent, props)
 		AnchorPoint = props.AnchorPoint or Vector2.new(0, 0),
 		Position = props.Position or UDim2.fromOffset(0, 0),
 		Size = props.Size or UDim2.new(1, 0, 0, height),
+		LayoutOrder = props.LayoutOrder or 0,
 		BackgroundColor3 = Palette.surfaceRaised,
 		BackgroundTransparency = 0.65,
 		AutoButtonColor = false,
@@ -1107,9 +1110,17 @@ function Components.toggle(parent, props)
 		Parent = parent,
 	})
 	corner(row, 10)
+	local switchScale = props.Scale or 1
+	local trackWidth = 38 * switchScale
+	local trackHeight = 22 * switchScale
+	local knobSize = 16 * switchScale
+	local knobEdge = 3 * switchScale
+	local knobOn = trackWidth - knobSize - knobEdge
+	local reserved = trackWidth + 24
+
 	local title = textLabel(row, {
 		Position = UDim2.fromOffset(2, props.Desc and 5 or 0),
-		Size = UDim2.new(1, -62, 0, props.Desc and 18 or height),
+		Size = UDim2.new(1, -reserved, 0, props.Desc and 18 or height),
 		Text = props.Text or "",
 		TextSize = props.TextSize or 12.5,
 		TextColor3 = Palette.text,
@@ -1120,9 +1131,9 @@ function Components.toggle(parent, props)
 	if props.Desc then
 		textLabel(row, {
 			Position = UDim2.fromOffset(2, 23),
-			Size = UDim2.new(1, -62, 0, 14),
+			Size = UDim2.new(1, -reserved, 0, 14),
 			Text = props.Desc,
-			TextSize = 10.5,
+			TextSize = props.DescSize or 10.5,
 			TextColor3 = Palette.textMuted,
 			FontFace = Faces.body,
 			Font = Enum.Font.Gotham,
@@ -1133,24 +1144,24 @@ function Components.toggle(parent, props)
 		Name = "Track",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -2, 0.5, 0),
-		Size = UDim2.fromOffset(38, 22),
+		Size = UDim2.fromOffset(trackWidth, trackHeight),
 		BackgroundColor3 = Palette.border,
 		BorderSizePixel = 0,
 		ZIndex = (props.ZIndex or 4) + 1,
 		Parent = row,
 	})
-	corner(track, 11)
+	corner(track, trackHeight / 2)
 	local knob = create("Frame", {
 		Name = "Knob",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 3, 0.5, 0),
-		Size = UDim2.fromOffset(16, 16),
+		Position = UDim2.new(0, knobEdge, 0.5, 0),
+		Size = UDim2.fromOffset(knobSize, knobSize),
 		BackgroundColor3 = Color3.fromRGB(214, 214, 220),
 		BorderSizePixel = 0,
 		ZIndex = (props.ZIndex or 4) + 2,
 		Parent = track,
 	})
-	corner(knob, 8)
+	corner(knob, knobSize / 2)
 
 	local state = props.Value == true
 
@@ -1158,12 +1169,12 @@ function Components.toggle(parent, props)
 		local onColor = Settings.accent
 		if instant then
 			track.BackgroundColor3 = state and onColor or Palette.border
-			knob.Position = state and UDim2.new(0, 19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+			knob.Position = state and UDim2.new(0, knobOn, 0.5, 0) or UDim2.new(0, knobEdge, 0.5, 0)
 			knob.BackgroundColor3 = state and Color3.new(1, 1, 1) or Color3.fromRGB(214, 214, 220)
 		else
 			tween(track, { BackgroundColor3 = state and onColor or Palette.border }, 0.18)
 			tween(knob, {
-				Position = state and UDim2.new(0, 19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
+				Position = state and UDim2.new(0, knobOn, 0.5, 0) or UDim2.new(0, knobEdge, 0.5, 0),
 				BackgroundColor3 = state and Color3.new(1, 1, 1) or Color3.fromRGB(214, 214, 220),
 			}, 0.2)
 		end
@@ -1206,6 +1217,8 @@ end
 
 function Components.slider(parent, props)
 	props = props or {}
+	local sliderScale = props.Scale or 1
+	local trackOffset = props.TrackOffset or 34
 	local containerHeight = props.Height or 56
 	local container = create("Frame", {
 		Name = props.Name or "Slider",
@@ -1221,7 +1234,7 @@ function Components.slider(parent, props)
 		Position = UDim2.fromOffset(0, 0),
 		Size = UDim2.new(0.7, 0, 0, 18),
 		Text = props.Text or "",
-		TextSize = 12.5,
+		TextSize = props.TextSize or 12.5,
 		TextColor3 = Palette.text,
 		FontFace = Faces.body,
 		Font = Enum.Font.Gotham,
@@ -1231,7 +1244,7 @@ function Components.slider(parent, props)
 		Position = UDim2.new(0.3, 0, 0, 0),
 		Size = UDim2.new(0.7, 0, 0, 18),
 		Text = "",
-		TextSize = 11,
+		TextSize = (props.TextSize or 12.5) * 0.88,
 		TextColor3 = Palette.textMuted,
 		FontFace = Faces.mono,
 		Font = Enum.Font.Code,
@@ -1240,8 +1253,8 @@ function Components.slider(parent, props)
 	})
 	local trackArea = create("Frame", {
 		Name = "TrackArea",
-		Position = UDim2.new(0, 0, 0, 34),
-		Size = UDim2.new(1, 0, 0, 14),
+		Position = UDim2.fromOffset(0, trackOffset),
+		Size = UDim2.new(1, 0, 0, 14 * sliderScale),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ZIndex = (props.ZIndex or 4) + 1,
@@ -1250,13 +1263,13 @@ function Components.slider(parent, props)
 	local track = create("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 0, 0.5, 0),
-		Size = UDim2.new(1, 0, 0, 5),
+		Size = UDim2.new(1, 0, 0, 5 * sliderScale),
 		BackgroundColor3 = Palette.border,
 		BorderSizePixel = 0,
 		ZIndex = (props.ZIndex or 4) + 1,
 		Parent = trackArea,
 	})
-	corner(track, 3)
+	corner(track, 3 * sliderScale)
 	local fill = create("Frame", {
 		Size = UDim2.new(0, 0, 1, 0),
 		BackgroundColor3 = Settings.accent,
@@ -1264,18 +1277,18 @@ function Components.slider(parent, props)
 		ZIndex = (props.ZIndex or 4) + 2,
 		Parent = track,
 	})
-	corner(fill, 3)
+	corner(fill, 3 * sliderScale)
 	local knob = create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0, 0, 0.5, 0),
-		Size = UDim2.fromOffset(13, 13),
+		Size = UDim2.fromOffset(13 * sliderScale, 13 * sliderScale),
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
 		ZIndex = (props.ZIndex or 4) + 3,
 		Parent = trackArea,
 	})
-	corner(knob, 7)
-	local knobStroke = stroke(knob, Settings.accent, 2, 0)
+	corner(knob, (13 * sliderScale) / 2)
+	local knobStroke = stroke(knob, Settings.accent, 2 * sliderScale, 0)
 	onAccent(function(color)
 		fill.BackgroundColor3 = color
 		knobStroke.Color = color
@@ -1396,7 +1409,7 @@ function Components.field(parent, props)
 	if props.Icon then
 		Components.icon(container, {
 			Icon = props.Icon,
-			Size = UDim2.fromOffset(14, 14),
+			Size = UDim2.fromOffset(props.IconSize or 14, props.IconSize or 14),
 			Position = UDim2.new(0, 12, 0.5, 0),
 			AnchorPoint = Vector2.new(0, 0.5),
 			Color = Palette.textDim,
@@ -1413,7 +1426,7 @@ function Components.field(parent, props)
 		PlaceholderText = props.Placeholder or "",
 		PlaceholderColor3 = Palette.textDim,
 		TextColor3 = Palette.text,
-		TextSize = 12.5,
+		TextSize = props.TextSize or 12.5,
 		FontFace = Faces.body,
 		Font = Enum.Font.Gotham,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -1451,11 +1464,34 @@ end
 
 local toastStack = {}
 
+local function toastMetrics()
+	local available = 300
+	local windowSize = App.window and App.window.AbsoluteSize
+	if windowSize and typeof(windowSize) == "Vector2" and windowSize.X > 0 then
+		available = windowSize.X
+	end
+	local width = math.clamp(available - 32, 240, App.mobile and 460 or 320)
+	local scale = width / 300
+	local inset = (App.toastInset or 0) + 18
+	return {
+		width = width,
+		height = 56 * scale,
+		step = 64 * scale,
+		inset = inset,
+		pad = 18 * scale,
+		titleSize = 12 * scale,
+		bodySize = 10.5 * scale,
+		iconSize = 15 * scale,
+		textOffset = 44 * scale,
+	}
+end
+
 local function refreshToasts()
+	local metrics = toastMetrics()
 	for index, toast in ipairs(toastStack) do
 		if toast and toast.Parent then
 			tween(toast, {
-				Position = UDim2.new(1, -18, 1, -44 - (index - 1) * 64),
+				Position = UDim2.new(1, -metrics.inset, 1, -(metrics.inset + (index - 1) * metrics.step)),
 				BackgroundTransparency = 0,
 			}, 0.25)
 		end
@@ -1480,11 +1516,12 @@ function Components.notify(props)
 		accent = Palette.accent
 		iconKey = "info"
 	end
+	local metrics = toastMetrics()
 	local toast = create("Frame", {
 		Name = "Toast",
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -18, 1, -30),
-		Size = UDim2.fromOffset(300, 56),
+		Position = UDim2.new(1, -metrics.inset, 1, -(metrics.inset - 12)),
+		Size = UDim2.fromOffset(metrics.width, metrics.height),
 		BackgroundColor3 = Palette.surfaceRaised,
 		BorderSizePixel = 0,
 		ZIndex = 160,
@@ -1494,7 +1531,7 @@ function Components.notify(props)
 	stroke(toast, accent, 1, 0.55)
 	local accentBar = create("Frame", {
 		Position = UDim2.new(0, 0, 0, 12),
-		Size = UDim2.fromOffset(3, 32),
+		Size = UDim2.fromOffset(3, math.max(24, metrics.height - 24)),
 		BackgroundColor3 = accent,
 		BorderSizePixel = 0,
 		ZIndex = 161,
@@ -1503,26 +1540,26 @@ function Components.notify(props)
 	corner(accentBar, 3)
 	Components.icon(toast, {
 		Icon = iconKey,
-		Size = UDim2.fromOffset(15, 15),
-		Position = UDim2.new(0, 18, 0, 18),
+		Size = UDim2.fromOffset(metrics.iconSize, metrics.iconSize),
+		Position = UDim2.new(0, metrics.pad, 0, metrics.height / 2 - metrics.iconSize / 2),
 		Color = accent,
 		ZIndex = 162,
 	})
 	textLabel(toast, {
-		Position = UDim2.fromOffset(44, 10),
-		Size = UDim2.new(1, -58, 0, 18),
+		Position = UDim2.fromOffset(metrics.textOffset, 10),
+		Size = UDim2.new(1, -(metrics.textOffset + 14), 0, metrics.height * 0.34),
 		Text = props.Title or "Arena Hub",
-		TextSize = 12,
+		TextSize = metrics.titleSize,
 		TextColor3 = Palette.text,
 		FontFace = Faces.bodyBold,
 		Font = Enum.Font.GothamBold,
 		ZIndex = 162,
 	})
 	textLabel(toast, {
-		Position = UDim2.fromOffset(44, 28),
-		Size = UDim2.new(1, -58, 0, 18),
+		Position = UDim2.fromOffset(metrics.textOffset, metrics.height * 0.52),
+		Size = UDim2.new(1, -(metrics.textOffset + 14), 0, metrics.height * 0.36),
 		Text = props.Message or "",
-		TextSize = 10.5,
+		TextSize = metrics.bodySize,
 		TextColor3 = Palette.textMuted,
 		FontFace = Faces.body,
 		Font = Enum.Font.Gotham,
@@ -1574,11 +1611,23 @@ function Components.confirm(props)
 	})
 	corner(overlay, 18)
 	App.modal = overlay
+	local windowWidth = 1280
+	local windowSize = App.window and App.window.AbsoluteSize
+	if windowSize and typeof(windowSize) == "Vector2" and windowSize.X > 0 then
+		windowWidth = windowSize.X
+	end
+	local dialogWidth = 368
+	if App.mobile then
+		dialogWidth = math.clamp(windowWidth - 40, 280, 440)
+	end
+	local dialogHeight = 172
+	local buttonWidth = (dialogWidth - 58) / 2
+
 	local dialog = create("Frame", {
 		Name = "Dialog",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(368, 172),
+		Size = UDim2.fromOffset(dialogWidth, dialogHeight),
 		BackgroundColor3 = Palette.surface,
 		BorderSizePixel = 0,
 		Active = true,
@@ -1617,7 +1666,7 @@ function Components.confirm(props)
 	})
 	Components.button(dialog, {
 		Text = props.CancelText or "Cancel",
-		Width = 148,
+		Width = buttonWidth,
 		Height = 38,
 		Position = UDim2.fromOffset(22, 108),
 		ZIndex = 203,
@@ -1628,9 +1677,9 @@ function Components.confirm(props)
 	Components.button(dialog, {
 		Text = props.ConfirmText or "Confirm",
 		Variant = "solid",
-		Width = 148,
+		Width = buttonWidth,
 		Height = 38,
-		Position = UDim2.new(1, -170, 0, 108),
+		Position = UDim2.new(1, -22 - buttonWidth, 0, 108),
 		ZIndex = 203,
 		OnClick = function()
 			overlay:Destroy()
@@ -1640,10 +1689,10 @@ function Components.confirm(props)
 		end,
 	})
 	local animateIn = function()
-		dialog.Size = UDim2.fromOffset(340, 160)
+		dialog.Size = UDim2.fromOffset(dialogWidth - 28, dialogHeight - 12)
 		overlay.BackgroundTransparency = 1
 		tween(overlay, { BackgroundTransparency = 0.45 }, 0.2)
-		tween(dialog, { Size = UDim2.fromOffset(368, 172) }, 0.24, Enum.EasingStyle.Back)
+		tween(dialog, { Size = UDim2.fromOffset(dialogWidth, dialogHeight) }, 0.24, Enum.EasingStyle.Back)
 	end
 	animateIn()
 	return overlay
@@ -1701,7 +1750,7 @@ function Components.kbd(parent, props)
 	local chip = create("Frame", {
 		AnchorPoint = props.AnchorPoint or Vector2.new(0, 0),
 		Position = props.Position or UDim2.fromOffset(0, 0),
-		Size = UDim2.fromOffset(props.Width or 64, 22),
+		Size = UDim2.fromOffset(props.Width or 64, props.Height or 22),
 		BackgroundColor3 = Palette.backgroundDeep,
 		BorderSizePixel = 0,
 		ZIndex = props.ZIndex or 5,
@@ -1712,7 +1761,7 @@ function Components.kbd(parent, props)
 	textLabel(chip, {
 		Size = UDim2.fromScale(1, 1),
 		Text = props.Text or "",
-		TextSize = 10,
+		TextSize = props.TextSize or 10,
 		TextColor3 = Palette.textMuted,
 		FontFace = Faces.mono,
 		Font = Enum.Font.Code,
@@ -2084,7 +2133,7 @@ local function buildInterface()
 	textLabel(versionPill, {
 		Position = UDim2.fromOffset(26, 0),
 		Size = UDim2.new(1, -32, 1, 0),
-		Text = "v4.0.0",
+		Text = "v4.1.0",
 		TextSize = 10,
 		TextColor3 = Palette.textMuted,
 		FontFace = Faces.mono,
@@ -2305,7 +2354,7 @@ local function buildInterface()
 	textLabel(watermark, {
 		Position = UDim2.new(1, -52, 0, 0),
 		Size = UDim2.fromOffset(42, 30),
-		Text = "v4.0",
+		Text = "v4.1",
 		TextSize = 8.5,
 		TextColor3 = Palette.textDim,
 		FontFace = Faces.mono,
@@ -2797,7 +2846,7 @@ local function buildHome()
 	textLabel(hero, {
 		Position = UDim2.fromOffset(36, 106),
 		Size = UDim2.fromOffset(220, 30),
-		Text = "UPDATE  V4.0",
+		Text = "UPDATE  V4.1",
 		TextSize = 12,
 		TextColor3 = Color3.new(1, 1, 1),
 		FontFace = Faces.titleSoft,
@@ -4065,7 +4114,7 @@ local function buildSettings()
 		Position = UDim2.fromOffset(18, 238),
 	})
 	local systemRows = {
-		{ Label = "Build", Value = "4.0.0 · arena", Y = 256 },
+		{ Label = "Build", Value = "4.1.0 · arena", Y = 256 },
 		{ Label = "Renderer", Value = "Roblox LuaU", Y = 274 },
 		{ Label = "Storage", Value = Storage.available and "file API" or "memory only", Y = 292 },
 	}
@@ -4209,7 +4258,7 @@ local function buildCredits()
 	textLabel(hero, {
 		Position = UDim2.fromOffset(100, 58),
 		Size = UDim2.new(1, -400, 0, 18),
-		Text = "Premium LuaU dashboard · version 4.0.0 · built from scratch",
+		Text = "Premium LuaU dashboard · version 4.1.0 · built from scratch",
 		TextSize = 10.5,
 		TextColor3 = Palette.textMuted,
 		FontFace = Faces.body,
@@ -4416,7 +4465,2148 @@ local function buildCredits()
 end
 
 --================================================================================
--- 09 · NAVIGATION, KEY BINDS & BOOT
+-- 09 · MOBILE LAYOUT (touch devices)
+--================================================================================
+
+-- Touch devices do not get a scaled-down desktop canvas: they get a dedicated
+-- layout with a bottom tab bar, vertically scrolling pages and type that stays
+-- readable at any resolution.
+
+local IS_TOUCH_DEVICE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+local Mobile = {
+	metrics = {},
+	lastViewport = nil,
+	scrolls = {},
+}
+
+local function computeMobileMetrics()
+	if not Camera then
+		Camera = workspace.CurrentCamera
+	end
+	local viewport = Vector2.new(1280, 720)
+	if Camera then
+		viewport = Camera.ViewportSize
+	end
+	-- Use the short side as the design basis so phone orientation does not change
+	-- the type scale; widths are expressed with scale-based UDim2 values instead.
+	local basis = math.min(viewport.X, viewport.Y)
+	local metrics = {
+		viewport = viewport,
+		basis = basis,
+		margin = math.clamp(basis * 0.014, 4, 16),
+		pad = math.clamp(basis * 0.04, 12, 40),
+		gap = math.clamp(basis * 0.026, 8, 22),
+		body = math.clamp(basis / 46, 12, 26),
+		small = math.clamp(basis / 66, 10, 19),
+		title = math.clamp(basis / 25, 20, 46),
+		radius = math.clamp(basis * 0.022, 8, 22),
+		header = math.clamp(basis * 0.105, 52, 104),
+		nav = math.clamp(basis * 0.118, 56, 112),
+		icon = math.clamp(basis * 0.042, 16, 38),
+		touch = math.clamp(basis * 0.085, 42, 84),
+		scale = math.clamp(basis / 780, 1, 1.6),
+	}
+	Mobile.metrics = metrics
+	Mobile.lastViewport = viewport
+	return metrics
+end
+
+local function mobilePage(name)
+	local M = Mobile.metrics
+	local page = newPage(name)
+	local scroll = create("ScrollingFrame", {
+		Name = "Scroll",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 2,
+		ScrollBarImageColor3 = Palette.border,
+		ScrollBarImageTransparency = 0.35,
+		CanvasSize = UDim2.new(0, 0, 0, 0),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ElasticBehavior = Enum.ElasticBehavior.WhenScrollable,
+		ZIndex = 4,
+		Parent = page,
+	})
+	create("UIListLayout", {
+		Padding = UDim.new(0, M.gap),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = scroll,
+	})
+	local contentWidth = math.min(M.viewport.X * 0.94, 720)
+	local sideInset = math.max(M.pad, math.floor((M.viewport.X - contentWidth) / 2))
+	padding(scroll, M.pad * 0.5, sideInset, M.pad, M.pad)
+	Mobile.scrolls[name] = scroll
+	return page, scroll
+end
+
+local function mobileHeading(scroll, order, title, subtitle)
+	local M = Mobile.metrics
+	local frame = create("Frame", {
+		Name = "Heading",
+		Size = UDim2.new(1, 0, 0, M.title * 1.35 + M.small * 1.8),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		LayoutOrder = order,
+		Parent = scroll,
+	})
+	textLabel(frame, {
+		Size = UDim2.new(1, 0, 0, M.title * 1.35),
+		Text = title,
+		TextSize = M.title,
+		TextColor3 = Palette.text,
+		FontFace = Faces.title,
+		Font = Enum.Font.GothamBold,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		ZIndex = 5,
+	})
+	textLabel(frame, {
+		Position = UDim2.fromOffset(0, M.title * 1.3),
+		Size = UDim2.new(1, 0, 0, M.small * 1.8),
+		Text = subtitle,
+		TextSize = M.small,
+		TextColor3 = Palette.textMuted,
+		FontFace = Faces.body,
+		Font = Enum.Font.Gotham,
+		TextWrapped = true,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		LineHeight = 1.15,
+		ZIndex = 5,
+	})
+	return frame
+end
+
+local function mobileCard(scroll, order, height)
+	local M = Mobile.metrics
+	return Components.card(scroll, {
+		Size = UDim2.new(1, 0, 0, height),
+		Radius = M.radius,
+		LayoutOrder = order,
+		Shadow = false,
+		ZIndex = 3,
+	})
+end
+
+local function mobileDivider(card, y, cp)
+	return create("Frame", {
+		Position = UDim2.fromOffset(cp, y),
+		Size = UDim2.new(1, -cp * 2, 0, 1),
+		BackgroundColor3 = Palette.borderSoft,
+		BackgroundTransparency = 0,
+		BorderSizePixel = 0,
+		ZIndex = 5,
+		Parent = card,
+	})
+end
+
+-- HOME -------------------------------------------------------------------------
+local function buildMobileHome()
+	local M = Mobile.metrics
+	local page, scroll = mobilePage("Home")
+	local cp = M.pad * 0.85
+	local order = 0
+
+	-- Welcome ------------------------------------------------------------------
+	order = order + 1
+	do
+		local block = create("Frame", {
+			Name = "Welcome",
+			Size = UDim2.new(1, 0, 0, M.title * 2.1 + M.small * 5.4),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			LayoutOrder = order,
+			Parent = scroll,
+		})
+		textLabel(block, {
+			Size = UDim2.new(1, 0, 0, M.title * 1.05),
+			Text = "WELCOME TO",
+			TextSize = M.title * 0.58,
+			TextColor3 = Palette.text,
+			FontFace = Faces.title,
+			Font = Enum.Font.GothamBold,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			ZIndex = 5,
+		})
+		local title = textLabel(block, {
+			Position = UDim2.fromOffset(0, M.title * 0.85),
+			Size = UDim2.new(1, 0, 0, M.title * 1.3),
+			Text = "ARENA HUB",
+			TextSize = M.title,
+			TextColor3 = Settings.accent,
+			FontFace = Faces.title,
+			Font = Enum.Font.GothamBold,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			ZIndex = 5,
+		})
+		local titleGradient = gradient(title, Settings.accent, mix(Settings.accent, Color3.fromRGB(120, 12, 20), 0.55), 90)
+		onAccent(function(color)
+			title.TextColor3 = color
+			titleGradient.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, lighter(color)),
+				ColorSequenceKeypoint.new(0.55, color),
+				ColorSequenceKeypoint.new(1, mix(color, Color3.fromRGB(110, 8, 16), 0.65)),
+			})
+		end)
+		textLabel(block, {
+			Position = UDim2.fromOffset(0, M.title * 2.0),
+			Size = UDim2.new(1, 0, 0, M.small * 5.4),
+			Text = "A polished, lightweight dashboard built with pure LuaU — no libraries, no bloat, just clean design.",
+			TextSize = M.small * 1.12,
+			TextColor3 = Palette.textMuted,
+			FontFace = Faces.body,
+			Font = Enum.Font.Gotham,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			LineHeight = 1.25,
+			ZIndex = 5,
+		})
+	end
+
+	-- Social shortcuts ---------------------------------------------------------
+	order = order + 1
+	do
+		local size = M.touch * 0.86
+		local row = create("Frame", {
+			Name = "Socials",
+			Size = UDim2.new(1, 0, 0, size),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			LayoutOrder = order,
+			Parent = scroll,
+		})
+		for index, social in ipairs(SOCIAL_LINKS) do
+			Components.socialButton(row, {
+				Icon = social.Icon,
+				Size = size,
+				IconSize = M.icon * 0.85,
+				Position = UDim2.fromOffset((index - 1) * (size + M.gap * 0.5), 0),
+				ZIndex = 5,
+				OnClick = function()
+					copyText(social.Url, social.Label .. " link")
+				end,
+			})
+		end
+		local labelX = 3 * (size + M.gap * 0.5) + M.gap * 0.3
+		textLabel(row, {
+			Position = UDim2.fromOffset(labelX, 0),
+			Size = UDim2.new(1, -labelX, 0, size * 0.5),
+			Text = "FOLLOW FOR UPDATES",
+			TextSize = math.max(M.small * 0.88, 10.2),
+			TextColor3 = Palette.textDim,
+			FontFace = Faces.bodyBold,
+			Font = Enum.Font.GothamBold,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 5,
+		})
+		textLabel(row, {
+			Position = UDim2.fromOffset(labelX, size * 0.48),
+			Size = UDim2.new(1, -labelX, 0, size * 0.52),
+			Text = "120,000+ members",
+			TextSize = M.small * 0.95,
+			TextColor3 = Palette.textMuted,
+			FontFace = Faces.body,
+			Font = Enum.Font.Gotham,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			ZIndex = 5,
+		})
+	end
+
+	-- Hero panel ---------------------------------------------------------------
+	order = order + 1
+	do
+		local heroHeight = math.max(M.touch * 3.0, M.small * 11)
+		local hero = mobileCard(scroll, order, heroHeight)
+		hero.Name = "Hero"
+		hero.ClipsDescendants = true
+		local heroGradient = gradient(hero, mix(Palette.surface, Settings.accent, 0.22), Palette.backgroundDeep, 55)
+		onAccent(function(color)
+			heroGradient.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, mix(Palette.surface, color, 0.24)),
+				ColorSequenceKeypoint.new(0.6, mix(Palette.background, color, 0.06)),
+				ColorSequenceKeypoint.new(1, Palette.backgroundDeep),
+			})
+		end)
+
+		local glow = create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.82, 0, 0.5, M.small * 0.6),
+			Size = UDim2.fromOffset(M.touch * 1.9, M.touch * 1.9),
+			BackgroundColor3 = Settings.accent,
+			BackgroundTransparency = 0.93,
+			BorderSizePixel = 0,
+			ZIndex = 3,
+			Parent = hero,
+		})
+		corner(glow, M.touch)
+		onAccent(function(color)
+			glow.BackgroundColor3 = color
+		end)
+
+		local ringSize = M.touch * 2.45
+		local ring = create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.82, 0, 0.5, M.small * 0.6),
+			Size = UDim2.fromOffset(ringSize, ringSize),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ZIndex = 4,
+			Parent = hero,
+		})
+		corner(ring, ringSize / 2)
+		local ringStroke = stroke(ring, Settings.accent, 1, 0.84)
+		onAccent(function(color)
+			ringStroke.Color = color
+		end)
+
+		Components.pill(hero, {
+			Text = "#1 FREE HUB",
+			Position = UDim2.fromOffset(cp, cp * 0.6),
+			Width = M.touch * 1.32,
+			Height = M.small * 1.95,
+			TextSize = math.max(M.small * 0.78, 9.8),
+			Icon = "check",
+			IconSize = M.small * 0.65,
+			ZIndex = 6,
+		})
+
+		local artSize = math.min(M.touch * 1.7, heroHeight - cp * 2)
+		Components.icon(hero, {
+			Icon = "gamepad",
+			Size = UDim2.fromOffset(artSize, artSize),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(1, -cp - artSize, 0.5, M.small * 0.6),
+			Color = Color3.new(1, 1, 1),
+			Transparency = 0.05,
+			ZIndex = 6,
+		})
+
+		local headlineSize = M.title * 0.92
+		local headlineY = cp * 0.6 + M.small * 1.95 + M.gap * 0.5
+		local headline = textLabel(hero, {
+			Position = UDim2.fromOffset(cp, headlineY),
+			Size = UDim2.new(1, -(cp * 2 + artSize), 0, headlineSize * 1.15),
+			Text = "ARENA",
+			TextSize = headlineSize,
+			TextColor3 = Palette.text,
+			FontFace = Faces.title,
+			Font = Enum.Font.GothamBold,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			ZIndex = 6,
+		})
+		gradient(headline, Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 205, 208), 90)
+
+		local infoY = headlineY + headlineSize * 1.05
+		textLabel(hero, {
+			Position = UDim2.fromOffset(cp, infoY),
+			Size = UDim2.new(1, -cp * 2, 0, M.body * 1.3),
+			Text = "UPDATE  V4.1",
+			TextSize = M.body * 0.78,
+			TextColor3 = Color3.new(1, 1, 1),
+			FontFace = Faces.bodyBold,
+			Font = Enum.Font.GothamBold,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			ZIndex = 6,
+		})
+		local fast = textLabel(hero, {
+			Position = UDim2.fromOffset(cp, infoY + M.body * 1.15),
+			Size = UDim2.new(1, -cp * 2, 0, M.body * 1.3),
+			Text = "X10 FASTER",
+			TextSize = M.body * 0.95,
+			TextColor3 = Settings.accent,
+			FontFace = Faces.title,
+			Font = Enum.Font.GothamBold,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			ZIndex = 6,
+		})
+		onAccent(function(color)
+			fast.TextColor3 = color
+		end)
+
+		textLabel(hero, {
+			Position = UDim2.fromOffset(cp, heroHeight - cp * 0.9 - M.small * 1.2),
+			Size = UDim2.new(1, -(cp * 2 + artSize + M.gap * 0.4), 0, M.small * 1.2),
+			Text = "120K+ PLAYERS  ·  PURE LUAU",
+			TextSize = math.max(M.small * 0.78, 9.8),
+			TextColor3 = Palette.textDim,
+			FontFace = Faces.bodyBold,
+			Font = Enum.Font.GothamBold,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 6,
+		})
+	end
+
+	-- Primary action -----------------------------------------------------------
+	order = order + 1
+	Components.button(scroll, {
+		Text = "Explore Config",
+		Icon = "config",
+		Variant = "solid",
+		Size = UDim2.new(1, 0, 0, M.touch),
+		LayoutOrder = order,
+		TextSize = M.body * 0.85,
+		IconSize = M.icon * 0.7,
+		OnClick = function()
+			if Nav.show then
+				Nav.show("Config")
+			end
+		end,
+	})
+
+	-- Feature cards ------------------------------------------------------------
+	local cards = {
+		{ Title = "CONFIG", Desc = "Configure your experience.", Icon = "config", Page = "Config", Meta = "PROFILES" },
+		{ Title = "MISC", Desc = "Additional utilities.", Icon = "misc", Page = "Misc", Meta = "TOOLS" },
+		{ Title = "SETTINGS", Desc = "Customize your interface.", Icon = "settings", Page = "Settings", Meta = "APPEARANCE" },
+	}
+	for _, info in ipairs(cards) do
+		order = order + 1
+		local height = M.touch * 1.62
+		local card = create("TextButton", {
+			Name = info.Title .. "Card",
+			Size = UDim2.new(1, 0, 0, height),
+			LayoutOrder = order,
+			BackgroundColor3 = Palette.surface,
+			AutoButtonColor = false,
+			Text = "",
+			BorderSizePixel = 0,
+			ClipsDescendants = true,
+			ZIndex = 2,
+			Parent = scroll,
+		})
+		corner(card, M.radius)
+		local cardStroke = stroke(card, Settings.accent, 1, 0.55)
+		gradient(card, Palette.surfaceRaised, Palette.surface, 90)
+		onAccent(function(color)
+			cardStroke.Color = color
+		end)
+
+		local chipSize = M.touch * 0.8
+		Components.iconChip(card, {
+			Icon = info.Icon,
+			Size = chipSize,
+			Position = UDim2.fromOffset(cp, (height - chipSize) / 2),
+			ZIndex = 5,
+		})
+		local textX = cp + chipSize + M.gap * 0.55
+		textLabel(card, {
+			Position = UDim2.fromOffset(textX, height * 0.22),
+			Size = UDim2.new(1, -(textX + cp), 0, M.body * 1.35),
+			Text = info.Title,
+			TextSize = M.body * 1.05,
+			TextColor3 = Palette.text,
+			FontFace = Faces.title,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 5,
+		})
+		textLabel(card, {
+			Position = UDim2.fromOffset(textX, height * 0.49),
+			Size = UDim2.new(1, -(textX + cp + M.icon), 0, M.small * 2.3),
+			Text = info.Desc,
+			TextSize = M.small,
+			TextColor3 = Palette.textMuted,
+			FontFace = Faces.body,
+			Font = Enum.Font.Gotham,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			LineHeight = 1.15,
+			ZIndex = 5,
+		})
+		Components.icon(card, {
+			Icon = "arrowRight",
+			Size = UDim2.fromOffset(M.icon * 0.65, M.icon * 0.65),
+			Position = UDim2.new(1, -cp - M.icon * 0.65, 1, -cp * 0.6 - M.icon * 0.65),
+			Color = Palette.textMuted,
+			ZIndex = 5,
+		})
+		textLabel(card, {
+			Position = UDim2.new(1, -cp - M.icon * 0.65 - M.small * 4.6, 1, -cp * 0.6 - M.icon * 0.65),
+			Size = UDim2.fromOffset(M.small * 4.2, M.icon * 0.65),
+			Text = info.Meta,
+			TextSize = math.max(M.small * 0.78, 9.8),
+			TextColor3 = Palette.textDim,
+			FontFace = Faces.bodyBold,
+			Font = Enum.Font.GothamBold,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = 5,
+		})
+		card.Activated:Connect(function()
+			if Nav.show then
+				Nav.show(info.Page)
+			end
+		end)
+	end
+
+	-- Tips ---------------------------------------------------------------------
+	order = order + 1
+	do
+		local rowHeight = M.small * 2.3
+		local tipsHeight = cp * 2 + rowHeight * 3
+		local card = mobileCard(scroll, order, tipsHeight)
+		local tips = {
+			{ Icon = "rows", Text = "Tap and drag the list to scroll" },
+			{ Icon = "keyboard", Text = "Use the bar below to switch pages" },
+			{ Icon = "shield", Text = "UI-only build · no game modifications" },
+		}
+		for index, tip in ipairs(tips) do
+			local y = cp + (index - 1) * rowHeight
+			Components.icon(card, {
+				Icon = tip.Icon,
+				Size = UDim2.fromOffset(M.icon * 0.72, M.icon * 0.72),
+				Position = UDim2.fromOffset(cp, y + rowHeight / 2 - M.icon * 0.36),
+				Color = index == 3 and Palette.success or Palette.textMuted,
+				ZIndex = 5,
+			})
+			textLabel(card, {
+				Position = UDim2.fromOffset(cp + M.icon, y),
+				Size = UDim2.new(1, -(cp * 2 + M.icon), 0, rowHeight),
+				Text = tip.Text,
+				TextSize = M.small,
+				TextColor3 = Palette.textMuted,
+				FontFace = Faces.body,
+				Font = Enum.Font.Gotham,
+				ZIndex = 5,
+			})
+		end
+	end
+
+	return page
+end
+
+-- CONFIG -----------------------------------------------------------------------
+local function buildMobileConfig()
+	local M = Mobile.metrics
+	local page, scroll = mobilePage("Config")
+	local cp = M.pad * 0.85
+	local toggleHeight = M.touch * 0.95
+	local fieldHeight = M.touch * 0.9
+	local order = 0
+
+	order = order + 1
+	mobileHeading(scroll, order, "Configuration", "Save, load and organise your interface presets.")
+
+	-- Profile card -------------------------------------------------------------
+	order = order + 1
+	do
+		local cardHeight = cp * 2 + M.small * 2 + M.gap * 0.3 + fieldHeight + M.gap * 0.5 + toggleHeight * 2 + M.gap * 0.3 + M.touch * 2 + M.gap * 0.6
+		local card = mobileCard(scroll, order, cardHeight)
+		local y = cp
+		Components.sectionLabel(card, {
+			Text = "ACTIVE PROFILE",
+			Position = UDim2.fromOffset(cp, y),
+			TextSize = math.max(M.small * 0.88, 10.2),
+			ZIndex = 5,
+		})
+		y = y + M.small * 2
+		local _, profileField = Components.field(card, {
+			Position = UDim2.fromOffset(cp, y),
+			Size = UDim2.new(1, -cp * 2, 0, fieldHeight),
+			Text = Settings.profile,
+			Placeholder = "Profile name",
+			Icon = "folder",
+			IconSize = M.icon * 0.75,
+			TextSize = M.body * 0.9,
+			ZIndex = 5,
+			OnSubmit = function(text)
+				local clean = text:gsub("^%s+", ""):gsub("%s+$", "")
+				if #clean > 0 then
+					Settings.profile = clean
+					persist()
+				end
+			end,
+		})
+		y = y + fieldHeight + M.gap * 0.5
+
+		local autoSaveControl = Components.toggle(create("Frame", {
+			Position = UDim2.fromOffset(cp, y),
+			Size = UDim2.new(1, -cp * 2, 0, toggleHeight),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Parent = card,
+		}), {
+			Text = "Auto-save changes",
+			Value = Settings.autoSave,
+			Size = UDim2.new(1, 0, 0, toggleHeight),
+			Scale = M.scale,
+			TextSize = M.body * 0.85,
+			ZIndex = 5,
+			OnChange = function(value)
+				Settings.autoSave = value
+				persist()
+			end,
+		})
+		Controls.autoSave = autoSaveControl
+		y = y + toggleHeight
+
+		local loadControl = Components.toggle(create("Frame", {
+			Position = UDim2.fromOffset(cp, y),
+			Size = UDim2.new(1, -cp * 2, 0, toggleHeight),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Parent = card,
+		}), {
+			Text = "Restore settings on launch",
+			Value = Settings.loadOnLaunch,
+			Size = UDim2.new(1, 0, 0, toggleHeight),
+			Scale = M.scale,
+			TextSize = M.body * 0.85,
+			ZIndex = 5,
+			OnChange = function(value)
+				Settings.loadOnLaunch = value
+				persist()
+			end,
+		})
+		Controls.loadOnLaunch = loadControl
+		y = y + toggleHeight + M.gap * 0.3
+
+		Components.button(card, {
+			Text = "Save profile",
+			Icon = "save",
+			Variant = "solid",
+			Size = UDim2.new(1, -cp * 2, 0, M.touch),
+			Position = UDim2.fromOffset(cp, y),
+			TextSize = M.body * 0.8,
+			IconSize = M.icon * 0.7,
+			OnClick = function()
+				if Storage.saveProfile(profileField.Text) then
+					profileField.Text = Settings.profile
+					persist()
+					Components.notify({
+						Title = "Profile saved",
+						Message = "\"" .. Settings.profile .. "\" is ready.",
+						Kind = "success",
+					})
+					if Mobile.refreshSaved then
+						Mobile.refreshSaved()
+					end
+				else
+					Components.notify({
+						Title = "Cannot save profile",
+						Message = "Enter a profile name first.",
+						Kind = "warning",
+					})
+				end
+			end,
+		})
+		y = y + M.touch + M.gap * 0.3
+
+		Components.button(card, {
+			Text = "Delete profile",
+			Icon = "trash",
+			Variant = "danger",
+			Size = UDim2.new(1, -cp * 2, 0, M.touch),
+			Position = UDim2.fromOffset(cp, y),
+			TextSize = M.body * 0.8,
+			IconSize = M.icon * 0.7,
+			OnClick = function()
+				if Storage.profiles[Settings.profile] then
+					Storage.deleteProfile(Settings.profile)
+					persist()
+					if Mobile.refreshSaved then
+						Mobile.refreshSaved()
+					end
+					Components.notify({
+						Title = "Preset deleted",
+						Message = "\"" .. Settings.profile .. "\" was removed.",
+						Kind = "warning",
+					})
+				else
+					Components.notify({
+						Title = "Nothing to delete",
+						Message = "Save a profile first.",
+						Kind = "warning",
+					})
+				end
+			end,
+		})
+	end
+
+	-- Saved list ---------------------------------------------------------------
+	local savedOrder = order + 1
+	order = savedOrder
+
+	Mobile.refreshSaved = function()
+		if Mobile.savedCard and Mobile.savedCard.Parent then
+			Mobile.savedCard:Destroy()
+		end
+		local names = Storage.profileNames()
+		local rowHeight = M.touch * 1.3
+		local emptyHeight = M.touch * 2.4
+		local listHeight = #names > 0 and (#names * rowHeight + (#names - 1) * M.gap * 0.5) or emptyHeight
+		local cardHeight = cp * 2 + M.small * 2.2 + M.gap * 0.4 + listHeight
+		local card = mobileCard(scroll, savedOrder, cardHeight)
+		card.Name = "SavedList"
+		Mobile.savedCard = card
+
+		textLabel(card, {
+			Position = UDim2.fromOffset(cp, cp),
+			Size = UDim2.new(1, -cp * 2 - M.small * 5, 0, M.small * 2),
+			Text = "Saved configurations",
+			TextSize = M.body * 0.9,
+			TextColor3 = Palette.text,
+			FontFace = Faces.bodyBold,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 5,
+		})
+		textLabel(card, {
+			Position = UDim2.new(1, -cp - M.small * 5, 0, cp),
+			Size = UDim2.fromOffset(M.small * 5, M.small * 2),
+			Text = #names .. " SAVED",
+			TextSize = math.max(M.small * 0.78, 9.8),
+			TextColor3 = Palette.textDim,
+			FontFace = Faces.mono,
+			Font = Enum.Font.Code,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = 5,
+		})
+
+		local startY = cp + M.small * 2.2 + M.gap * 0.4
+		if #names == 0 then
+			Components.iconChip(card, {
+				Icon = "folder",
+				Size = M.touch * 0.8,
+				Position = UDim2.new(0.5, 0, 0, startY),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Transparency = 0.9,
+				ZIndex = 5,
+			})
+			textLabel(card, {
+				Position = UDim2.fromOffset(cp, startY + M.touch * 0.95),
+				Size = UDim2.new(1, -cp * 2, 0, M.body * 1.4),
+				Text = "No presets yet",
+				TextSize = M.body * 0.85,
+				TextColor3 = Palette.text,
+				FontFace = Faces.bodyBold,
+				Font = Enum.Font.GothamBold,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				ZIndex = 5,
+			})
+			textLabel(card, {
+				Position = UDim2.fromOffset(cp, startY + M.touch * 0.95 + M.body * 1.5),
+				Size = UDim2.new(1, -cp * 2, 0, M.small * 2),
+				Text = "Save your current setup above to create one.",
+				TextSize = M.small,
+				TextColor3 = Palette.textMuted,
+				FontFace = Faces.body,
+				Font = Enum.Font.Gotham,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				TextWrapped = true,
+				ZIndex = 5,
+			})
+			return
+		end
+
+		for index, name in ipairs(names) do
+			local profile = Storage.profiles[name]
+			local y = startY + (index - 1) * (rowHeight + M.gap * 0.5)
+			local row = create("TextButton", {
+				Name = "Profile_" .. name,
+				Position = UDim2.fromOffset(cp, y),
+				Size = UDim2.new(1, -cp * 2, 0, rowHeight),
+				BackgroundColor3 = Palette.surfaceRaised,
+				BackgroundTransparency = 0.35,
+				AutoButtonColor = false,
+				Text = "",
+				BorderSizePixel = 0,
+				ZIndex = 5,
+				Parent = card,
+			})
+			corner(row, M.radius * 0.6)
+			local rowStroke = stroke(row, Palette.border, 1, 0.3)
+
+			local chipSize = M.touch * 0.62
+			Components.iconChip(row, {
+				Icon = name == Settings.profile and "check" or "save",
+				Size = chipSize,
+				Position = UDim2.fromOffset(M.gap * 0.5, (rowHeight - chipSize) / 2),
+				Transparency = 0.9,
+				ZIndex = 6,
+			})
+			textLabel(row, {
+				Position = UDim2.fromOffset(M.gap * 0.5 + chipSize + M.gap * 0.4, rowHeight * 0.16),
+				Size = UDim2.new(1, -(chipSize + M.touch * 1.8), 0, M.body * 1.3),
+				Text = name,
+				TextSize = M.body * 0.8,
+				TextColor3 = Palette.text,
+				FontFace = Faces.bodyBold,
+				Font = Enum.Font.GothamBold,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 6,
+			})
+			textLabel(row, {
+				Position = UDim2.fromOffset(M.gap * 0.5 + chipSize + M.gap * 0.4, rowHeight * 0.54),
+				Size = UDim2.new(1, -(chipSize + M.touch * 1.8), 0, M.small * 1.4),
+				Text = "Saved " .. (profile.savedAt or "earlier"),
+				TextSize = math.max(M.small * 0.88, 10.2),
+				TextColor3 = Palette.textDim,
+				FontFace = Faces.mono,
+				Font = Enum.Font.Code,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 6,
+			})
+			Components.iconButton(row, {
+				Icon = "trash",
+				Size = M.touch * 0.62,
+				IconSize = M.icon * 0.6,
+				Position = UDim2.new(1, -M.touch * 0.72, 0.5, 0),
+				AnchorPoint = Vector2.new(0, 0.5),
+				Color = Palette.textDim,
+				ZIndex = 6,
+				OnClick = function()
+					Storage.deleteProfile(name)
+					persist()
+					if Mobile.refreshSaved then
+						Mobile.refreshSaved()
+					end
+					Components.notify({
+						Title = "Preset deleted",
+						Message = "\"" .. name .. "\" was removed.",
+						Kind = "warning",
+					})
+				end,
+			})
+			Components.iconButton(row, {
+				Icon = "arrowRight",
+				Size = M.touch * 0.62,
+				IconSize = M.icon * 0.6,
+				Position = UDim2.new(1, -M.touch * 1.45, 0.5, 0),
+				AnchorPoint = Vector2.new(0, 0.5),
+				Color = Palette.textMuted,
+				ZIndex = 6,
+				OnClick = function()
+					if Storage.loadProfile(name) then
+						if App.syncSettings then
+							App.syncSettings()
+						end
+						persist()
+						Components.notify({
+							Title = "Preset loaded",
+							Message = "\"" .. name .. "\" is now active.",
+							Kind = "success",
+						})
+						if Mobile.refreshSaved then
+							Mobile.refreshSaved()
+						end
+					end
+				end,
+			})
+			row.Activated:Connect(function()
+				if Storage.loadProfile(name) then
+					if App.syncSettings then
+						App.syncSettings()
+					end
+					persist()
+					Components.notify({
+						Title = "Preset loaded",
+						Message = "\"" .. name .. "\" is now active.",
+						Kind = "success",
+					})
+					if Mobile.refreshSaved then
+						Mobile.refreshSaved()
+					end
+				end
+			end)
+			rowStroke.Transparency = 0.3
+		end
+	end
+	Mobile.refreshSaved()
+
+	-- Storage ------------------------------------------------------------------
+	order = order + 1
+	do
+		local pathHeight = M.touch * 0.72
+		local cardHeight = cp * 2 + M.small * 2 + M.gap * 0.4 + pathHeight + M.gap * 0.35 + M.small * 1.5 + M.gap * 0.4 + M.touch * 2 + M.gap * 0.4 + M.small * 4.4
+		local card = mobileCard(scroll, order, cardHeight)
+		local y = cp
+		Components.sectionLabel(card, {
+			Text = "STORAGE",
+			Position = UDim2.fromOffset(cp, y),
+			TextSize = math.max(M.small * 0.88, 10.2),
+			ZIndex = 5,
+		})
+		y = y + M.small * 2
+		local pathBox = create("Frame", {
+			Position = UDim2.fromOffset(cp, y),
+			Size = UDim2.new(1, -cp * 2, 0, pathHeight),
+			BackgroundColor3 = Palette.backgroundDeep,
+			BorderSizePixel = 0,
+			ZIndex = 5,
+			Parent = card,
+		})
+		corner(pathBox, M.radius * 0.5)
+		stroke(pathBox, Palette.border, 1, 0.2)
+		Components.icon(pathBox, {
+			Icon = "folder",
+			Size = UDim2.fromOffset(M.icon * 0.6, M.icon * 0.6),
+			Position = UDim2.new(0, M.gap * 0.5, 0.5, 0),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Color = Palette.textDim,
+			ZIndex = 6,
+		})
+		textLabel(pathBox, {
+			Position = UDim2.fromOffset(M.gap * 0.5 + M.icon * 0.7, 0),
+			Size = UDim2.new(1, -(M.gap + M.icon), 1, 0),
+			Text = Storage.file,
+			TextSize = M.small * 0.85,
+			TextColor3 = Palette.textMuted,
+			FontFace = Faces.mono,
+			Font = Enum.Font.Code,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 6,
+		})
+		y = y + pathHeight + M.gap * 0.35
+
+		textLabel(card, {
+			Position = UDim2.fromOffset(cp, y),
+			Size = UDim2.new(1, -cp * 2, 0, M.small * 1.5),
+			Text = Storage.available and "File access detected · presets persist" or "No file access · session only",
+			TextSize = M.small * 0.85,
+			TextColor3 = Storage.available and Palette.success or Palette.warning,
+			FontFace = Faces.body,
+			Font = Enum.Font.Gotham,
+			ZIndex = 5,
+		})
+		y = y + M.small * 1.5 + M.gap * 0.4
+
+		Components.button(card, {
+			Text = "Copy path",
+			Icon = "clipboard",
+			Size = UDim2.new(1, -cp * 2, 0, M.touch),
+			Position = UDim2.fromOffset(cp, y),
+			TextSize = M.body * 0.8,
+			IconSize = M.icon * 0.7,
+			OnClick = function()
+				copyText(Storage.file, "Settings path")
+			end,
+		})
+		y = y + M.touch + M.gap * 0.4
+
+		Components.button(card, {
+			Text = "Clear presets",
+			Icon = "refresh",
+			Variant = "danger",
+			Size = UDim2.new(1, -cp * 2, 0, M.touch),
+			Position = UDim2.fromOffset(cp, y),
+			TextSize = M.body * 0.8,
+			IconSize = M.icon * 0.7,
+			OnClick = function()
+				if next(Storage.profiles) == nil then
+					Components.notify({
+						Title = "No presets",
+						Message = "There is nothing to clear yet.",
+						Kind = "info",
+					})
+					return
+				end
+				Components.confirm({
+					Title = "Clear all presets?",
+					Message = "Every saved configuration will be removed.",
+					Icon = "trash",
+					ConfirmText = "Clear all",
+					OnConfirm = function()
+						Storage.profiles = {}
+						persist()
+						if Mobile.refreshSaved then
+							Mobile.refreshSaved()
+						end
+						Components.notify({
+							Title = "Presets cleared",
+							Message = "All saved configurations were removed.",
+							Kind = "success",
+						})
+					end,
+				})
+			end,
+		})
+		y = y + M.touch + M.gap * 0.4
+
+		textLabel(card, {
+			Position = UDim2.fromOffset(cp, y),
+			Size = UDim2.new(1, -cp * 2, 0, M.small * 4.4),
+			Text = "Presets capture the accent colour, motion, shadows and interface toggles. They never touch gameplay settings.",
+			TextSize = M.small * 0.9,
+			TextColor3 = Palette.textDim,
+			FontFace = Faces.body,
+			Font = Enum.Font.Gotham,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			LineHeight = 1.2,
+			ZIndex = 5,
+		})
+	end
+
+	return page
+end
+
+-- MISC -------------------------------------------------------------------------
+local function buildMobileMisc()
+	local M = Mobile.metrics
+	local page, scroll = mobilePage("Misc")
+	local cp = M.pad * 0.85
+	local order = 0
+
+	order = order + 1
+	mobileHeading(scroll, order, "Misc", "Clipboard helpers and small conveniences.")
+
+	local function actionTile(props)
+		order = order + 1
+		local height = M.touch * 1.6
+		local tile = create("TextButton", {
+			Name = props.Name or "Tile",
+			Size = UDim2.new(1, 0, 0, height),
+			LayoutOrder = order,
+			BackgroundColor3 = Palette.surface,
+			AutoButtonColor = false,
+			Text = "",
+			BorderSizePixel = 0,
+			ClipsDescendants = true,
+			ZIndex = 2,
+			Parent = scroll,
+		})
+		corner(tile, M.radius)
+		stroke(tile, Palette.border, 1, 0.15)
+		gradient(tile, Palette.surfaceRaised, Palette.surface, 90)
+		local chipSize = M.touch * 0.78
+		Components.iconChip(tile, {
+			Icon = props.Icon,
+			Size = chipSize,
+			Position = UDim2.fromOffset(cp, (height - chipSize) / 2),
+			ZIndex = 5,
+		})
+		local textX = cp + chipSize + M.gap * 0.55
+		textLabel(tile, {
+			Position = UDim2.fromOffset(textX, height * 0.2),
+			Size = UDim2.new(1, -(textX + cp), 0, M.body * 1.35),
+			Text = props.Title,
+			TextSize = M.body * 0.95,
+			TextColor3 = Palette.text,
+			FontFace = Faces.bodyBold,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 5,
+		})
+		textLabel(tile, {
+			Position = UDim2.fromOffset(textX, height * 0.47),
+			Size = UDim2.new(1, -(textX + cp), 0, M.small * 2.4),
+			Text = props.Desc,
+			TextSize = M.small,
+			TextColor3 = Palette.textMuted,
+			FontFace = Faces.body,
+			Font = Enum.Font.Gotham,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			LineHeight = 1.15,
+			ZIndex = 5,
+		})
+		Components.pill(tile, {
+			Text = props.Action or "COPY",
+			Position = UDim2.new(1, -cp - M.touch * 1.1, 1, -cp * 0.5 - M.small * 1.9),
+			Width = M.touch * 1.1,
+			Height = M.small * 1.9,
+			TextSize = math.max(M.small * 0.78, 9.8),
+			ZIndex = 6,
+		})
+		tile.Activated:Connect(function()
+			task.spawn(props.OnClick)
+		end)
+		return tile
+	end
+
+	local jobId = "local-session"
+	pcall(function()
+		if type(game.JobId) == "string" and #game.JobId > 0 then
+			jobId = game.JobId
+		end
+	end)
+
+	actionTile({
+		Name = "JobTile",
+		Icon = "clipboard",
+		Title = "Copy Job ID",
+		Desc = "Grab the current server identifier.",
+		Action = "COPY",
+		OnClick = function()
+			copyText(jobId, "Job ID")
+		end,
+	})
+	actionTile({
+		Name = "DiscordTile",
+		Icon = "discord",
+		Title = "Discord invite",
+		Desc = "Join the community for releases and support.",
+		Action = "COPY",
+		OnClick = function()
+			copyText("https://discord.gg/arenahub", "Discord invite")
+		end,
+	})
+	actionTile({
+		Name = "LoaderTile",
+		Icon = "terminal",
+		Title = "Copy loader",
+		Desc = "Copy the one-line loader for later.",
+		Action = "COPY",
+		OnClick = function()
+			copyText(
+				"loadstring(game:HttpGet(\"https://raw.githubusercontent.com/z-7z/RandomGuis/main/HohoHub/src/ArenaHub.lua\"))()",
+				"Loader"
+			)
+		end,
+	})
+	actionTile({
+		Name = "NotifyTile",
+		Icon = "bell",
+		Title = "Test notification",
+		Desc = "Preview the toast style used everywhere.",
+		Action = "TEST",
+		OnClick = function()
+			Components.notify({
+				Title = "Notifications are working",
+				Message = "This is how Arena Hub talks to you.",
+				Kind = "success",
+			})
+		end,
+	})
+
+	order = order + 1
+	do
+		local rowHeight = M.small * 2.4
+		local cardHeight = cp * 2 + M.body * 1.4 + M.small * 1.6 + M.gap * 0.4 + rowHeight * 3 + M.gap * 0.4
+		local card = mobileCard(scroll, order, cardHeight)
+		textLabel(card, {
+			Position = UDim2.fromOffset(cp, cp),
+			Size = UDim2.new(1, -cp * 2, 0, M.body * 1.4),
+			Text = "Keybinds & gestures",
+			TextSize = M.body,
+			TextColor3 = Palette.text,
+			FontFace = Faces.bodyBold,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 5,
+		})
+		textLabel(card, {
+			Position = UDim2.fromOffset(cp, cp + M.body * 1.35),
+			Size = UDim2.new(1, -cp * 2, 0, M.small * 1.6),
+			Text = "Touch, drag and tap — no keyboard needed.",
+			TextSize = M.small,
+			TextColor3 = Palette.textMuted,
+			FontFace = Faces.body,
+			Font = Enum.Font.Gotham,
+			ZIndex = 5,
+		})
+		local bindings = {
+			{ Key = "Tap", Label = "Open pages and cards" },
+			{ Key = "Drag", Label = "Scroll the current page" },
+			{ Key = "RightShift", Label = "Show / hide (with keyboard)" },
+		}
+		local startY = cp + M.body * 1.35 + M.small * 1.6 + M.gap * 0.4
+		for index, binding in ipairs(bindings) do
+			local y = startY + (index - 1) * rowHeight
+			Components.kbd(card, {
+				Text = binding.Key,
+				Width = M.touch * (binding.Key == "RightShift" and 1.75 or 1.2),
+				Height = M.small * 2.2,
+				TextSize = math.max(M.small * 0.88, 10.2),
+				Position = UDim2.fromOffset(cp, y + rowHeight / 2 - M.small * 1.1),
+				ZIndex = 5,
+			})
+			textLabel(card, {
+				Position = UDim2.fromOffset(cp + M.touch * (binding.Key == "RightShift" and 2.05 or 1.5), y),
+				Size = UDim2.new(1, -(cp * 2 + M.touch * (binding.Key == "RightShift" and 2.05 or 1.5)), 0, rowHeight),
+				Text = binding.Label,
+				TextSize = M.small * 0.95,
+				TextColor3 = Palette.textMuted,
+				FontFace = Faces.body,
+				Font = Enum.Font.Gotham,
+				ZIndex = 5,
+			})
+		end
+	end
+
+	return page
+end
+
+-- SETTINGS ---------------------------------------------------------------------
+local function buildMobileSettings()
+	local M = Mobile.metrics
+	local page, scroll = mobilePage("Settings")
+	local cp = M.pad * 0.85
+	local toggleHeight = M.touch * 0.95
+	local order = 0
+
+	order = order + 1
+	mobileHeading(scroll, order, "Settings", "Tune the accent, motion and interface to your taste.")
+
+	-- Appearance ---------------------------------------------------------------
+	order = order + 1
+	do
+		local availableWidth = M.viewport.X - M.margin * 2 - M.pad * 2 - cp * 2
+		local swatchSize = math.clamp((availableWidth - M.gap * 2) / 6, M.touch * 0.45, M.touch * 0.7)
+		local sliderHeight = math.max(M.touch * 0.95, M.small * 4.6)
+		local resetHeight = M.touch
+		local noteHeight = M.small * 4.6
+		local cardHeight = cp * 2 + M.small * 2 + M.gap * 0.3 + swatchSize + M.gap * 0.8 + sliderHeight * 0.72 + M.gap * 0.5 + M.small * 3.6 + toggleHeight * 2 + M.gap * 0.3 + resetHeight + M.gap * 0.4 + noteHeight
+		local card = mobileCard(scroll, order, cardHeight)
+		local y = cp
+
+		Components.sectionLabel(card, {
+			Text = "ACCENT COLOR",
+			Position = UDim2.fromOffset(cp, y),
+			TextSize = math.max(M.small * 0.88, 10.2),
+			ZIndex = 5,
+		})
+		y = y + M.small * 2 + M.gap * 0.3
+
+		local swatches = {
+			{ Name = "Crimson", Color = Color3.fromRGB(255, 32, 45) },
+			{ Name = "Rose", Color = Color3.fromRGB(255, 77, 109) },
+			{ Name = "Violet", Color = Color3.fromRGB(168, 85, 247) },
+			{ Name = "Ocean", Color = Color3.fromRGB(56, 189, 248) },
+			{ Name = "Emerald", Color = Color3.fromRGB(52, 211, 153) },
+			{ Name = "Amber", Color = Color3.fromRGB(251, 191, 36) },
+		}
+		local swatchControls = {}
+		local spacing = math.min((availableWidth - swatchSize * 6) / 5, M.gap * 1.4)
+		spacing = math.max(spacing, M.gap * 0.3)
+		local rowWidth = swatchSize * 6 + spacing * 5
+		local swatchStart = cp + math.max(0, (availableWidth - rowWidth) / 2)
+
+		local function sameColor(a, b)
+			return math.abs(a.R - b.R) < 0.02 and math.abs(a.G - b.G) < 0.02 and math.abs(a.B - b.B) < 0.02
+		end
+
+		for index, swatch in ipairs(swatches) do
+			local button = create("TextButton", {
+				Name = swatch.Name .. "Swatch",
+				Position = UDim2.fromOffset(swatchStart + (index - 1) * (swatchSize + spacing), y),
+				Size = UDim2.fromOffset(swatchSize, swatchSize),
+				BackgroundColor3 = swatch.Color,
+				AutoButtonColor = false,
+				Text = "",
+				BorderSizePixel = 0,
+				ZIndex = 5,
+				Parent = card,
+			})
+			corner(button, swatchSize * 0.3)
+			local ring = stroke(button, Color3.new(1, 1, 1), 2, 1)
+			local check = Components.icon(button, {
+				Icon = "check",
+				Size = UDim2.fromOffset(swatchSize * 0.45, swatchSize * 0.45),
+				Position = UDim2.fromScale(0.5, 0.5),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Color = Color3.new(1, 1, 1),
+				ZIndex = 6,
+			})
+			check.ImageTransparency = 1
+			table.insert(swatchControls, { color = swatch.Color, ring = ring, check = check })
+			button.Activated:Connect(function()
+				applyAccent(swatch.Color)
+			end)
+		end
+		local function refreshSwatches(color)
+			for _, entry in ipairs(swatchControls) do
+				local selected = sameColor(entry.color, color)
+				entry.ring.Transparency = selected and 0 or 1
+				entry.check.ImageTransparency = selected and 0 or 1
+			end
+		end
+		onAccent(refreshSwatches)
+		y = y + swatchSize + M.gap * 0.8
+
+		-- Phones do not expose a UI-scale slider: typography and spacing are
+		-- derived from the viewport, so the layout is already adaptive.
+		local scaleRow = create("Frame", {
+			Position = UDim2.fromOffset(cp, y),
+			Size = UDim2.new(1, -cp * 2, 0, sliderHeight * 0.72),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Parent = card,
+		})
+		textLabel(scaleRow, {
+			Size = UDim2.new(0.55, 0, 1, 0),
+			Text = "UI scale",
+			TextSize = M.body * 0.9,
+			TextColor3 = Palette.text,
+			FontFace = Faces.bodyBold,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 5,
+		})
+		textLabel(scaleRow, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 0, 0, 0),
+			Size = UDim2.new(0.45, 0, 1, 0),
+			Text = "ADAPTIVE",
+			TextSize = M.small,
+			TextColor3 = Palette.textMuted,
+			FontFace = Faces.mono,
+			Font = Enum.Font.Code,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = 5,
+		})
+		y = y + sliderHeight * 0.72 + M.gap * 0.5
+
+		mobileDivider(card, y, cp)
+		y = y + M.small * 1.8
+		Components.sectionLabel(card, {
+			Text = "MOTION & DEPTH",
+			Position = UDim2.fromOffset(cp, y),
+			TextSize = math.max(M.small * 0.88, 10.2),
+			ZIndex = 5,
+		})
+		y = y + M.small * 1.8
+
+		local animationControl = Components.toggle(create("Frame", {
+			Position = UDim2.fromOffset(cp, y),
+			Size = UDim2.new(1, -cp * 2, 0, toggleHeight),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Parent = card,
+		}), {
+			Text = "Interface animations",
+			Value = Settings.animations,
+			Size = UDim2.new(1, 0, 0, toggleHeight),
+			Scale = M.scale,
+			TextSize = M.body * 0.85,
+			OnChange = function(value)
+				Settings.animations = value
+				persist()
+			end,
+		})
+		Controls.animations = animationControl
+		y = y + toggleHeight
+
+		local shadowControl = Components.toggle(create("Frame", {
+			Position = UDim2.fromOffset(cp, y),
+			Size = UDim2.new(1, -cp * 2, 0, toggleHeight),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Parent = card,
+		}), {
+			Text = "Drop shadows",
+			Value = Settings.shadows,
+			Size = UDim2.new(1, 0, 0, toggleHeight),
+			Scale = M.scale,
+			TextSize = M.body * 0.85,
+			OnChange = function(value)
+				Settings.shadows = value
+				applyShadows()
+				persist()
+			end,
+		})
+		Controls.shadows = shadowControl
+		y = y + toggleHeight + M.gap * 0.3
+
+		Components.button(card, {
+			Text = "Reset appearance",
+			Icon = "refresh",
+			Size = UDim2.new(1, -cp * 2, 0, M.touch),
+			Position = UDim2.fromOffset(cp, y),
+			TextSize = M.body * 0.8,
+			IconSize = M.icon * 0.7,
+			OnClick = function()
+				Settings.animations = true
+				Settings.shadows = true
+				Settings.uiScale = 1
+				applyAccent(DEFAULT_SETTINGS.accent)
+				applyShadows()
+				if App.applyScale then
+					App.applyScale(true)
+				end
+				if App.syncSettings then
+					App.syncSettings()
+				end
+				persist()
+				Components.notify({
+					Title = "Appearance reset",
+					Message = "Accent, scale and motion are back to default.",
+					Kind = "success",
+				})
+			end,
+		})
+		y = y + M.touch + M.gap * 0.4
+
+		textLabel(card, {
+			Position = UDim2.fromOffset(cp, y),
+			Size = UDim2.new(1, -cp * 2, 0, noteHeight),
+			Text = "Changes apply instantly and are saved to your settings file when auto-save is on.",
+			TextSize = M.small * 0.9,
+			TextColor3 = Palette.textDim,
+			FontFace = Faces.body,
+			Font = Enum.Font.Gotham,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			LineHeight = 1.2,
+			ZIndex = 5,
+		})
+	end
+
+	-- Workspace ----------------------------------------------------------------
+	order = order + 1
+	do
+		local noteHeight = M.small * 3.4
+		local systemRow = M.small * 1.8
+		local cardHeight = cp * 2 + M.small * 2 + M.gap * 0.3 + toggleHeight * 4 + M.gap * 0.5 + M.small * 3.6 + systemRow * 3 + M.gap * 0.5 + M.touch * 2 + M.gap * 0.8 + noteHeight
+		local card = mobileCard(scroll, order, cardHeight)
+		local y = cp
+
+		Components.sectionLabel(card, {
+			Text = "WORKSPACE",
+			Position = UDim2.fromOffset(cp, y),
+			TextSize = math.max(M.small * 0.88, 10.2),
+			ZIndex = 5,
+		})
+		y = y + M.small * 2 + M.gap * 0.3
+
+		local function settingToggle(key, title, onChange)
+			local control = Components.toggle(create("Frame", {
+				Position = UDim2.fromOffset(cp, y),
+				Size = UDim2.new(1, -cp * 2, 0, toggleHeight),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				Parent = card,
+			}), {
+				Text = title,
+				Value = Settings[key],
+				Size = UDim2.new(1, 0, 0, toggleHeight),
+				Scale = M.scale,
+				TextSize = M.body * 0.85,
+				OnChange = onChange,
+			})
+			Controls[key] = control
+			y = y + toggleHeight
+			return control
+		end
+
+		settingToggle("statusBar", "Status bar", function(value)
+			Settings.statusBar = value
+			if App.statusBar then
+				App.statusBar.Visible = value
+			end
+			persist()
+		end)
+		settingToggle("fps", "FPS counter", function(value)
+			Settings.fps = value
+			if App.fpsLabel then
+				App.fpsLabel.Visible = value
+			end
+			persist()
+		end)
+		settingToggle("watermark", "Watermark", function(value)
+			Settings.watermark = value
+			if App.watermark then
+				App.watermark.Visible = value
+			end
+			persist()
+		end)
+		settingToggle("notifications", "Notifications", function(value)
+			Settings.notifications = value
+			persist()
+		end)
+
+		y = y + M.gap * 0.5
+		mobileDivider(card, y, cp)
+		y = y + M.small * 1.8
+		Components.sectionLabel(card, {
+			Text = "SYSTEM",
+			Position = UDim2.fromOffset(cp, y),
+			TextSize = math.max(M.small * 0.88, 10.2),
+			ZIndex = 5,
+		})
+		y = y + M.small * 1.8
+
+		local systemRows = {
+			{ Label = "Build", Value = "4.1.0 · mobile" },
+			{ Label = "Renderer", Value = "Roblox LuaU" },
+			{ Label = "Storage", Value = Storage.available and "file API" or "memory only" },
+		}
+		for _, row in ipairs(systemRows) do
+			textLabel(card, {
+				Position = UDim2.fromOffset(cp, y),
+				Size = UDim2.new(0.5, 0, 0, systemRow),
+				Text = row.Label,
+				TextSize = M.small * 0.85,
+				TextColor3 = Palette.textDim,
+				FontFace = Faces.body,
+				Font = Enum.Font.Gotham,
+				ZIndex = 5,
+			})
+			textLabel(card, {
+				Position = UDim2.new(0.5, 0, 0, y),
+				Size = UDim2.new(0.5, -cp, 0, systemRow),
+				Text = row.Value,
+				TextSize = M.small * 0.85,
+				TextColor3 = Palette.textMuted,
+				FontFace = Faces.mono,
+				Font = Enum.Font.Code,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				ZIndex = 5,
+			})
+			y = y + systemRow
+		end
+
+		y = y + M.gap * 0.5
+		Components.button(card, {
+			Text = "Close interface",
+			Icon = "close",
+			Variant = "danger",
+			Size = UDim2.new(1, -cp * 2, 0, M.touch),
+			Position = UDim2.fromOffset(cp, y),
+			TextSize = M.body * 0.8,
+			IconSize = M.icon * 0.7,
+			OnClick = requestClose,
+		})
+		y = y + M.touch + M.gap * 0.4
+
+		Components.button(card, {
+			Text = "Reset everything",
+			Icon = "refresh",
+			Size = UDim2.new(1, -cp * 2, 0, M.touch),
+			Position = UDim2.fromOffset(cp, y),
+			TextSize = M.body * 0.8,
+			IconSize = M.icon * 0.7,
+			OnClick = function()
+				Components.confirm({
+					Title = "Reset all settings?",
+					Message = "Accent, scale, motion and interface toggles return to default.",
+					Icon = "refresh",
+					ConfirmText = "Reset",
+					OnConfirm = function()
+						for key, value in pairs(DEFAULT_SETTINGS) do
+							Settings[key] = value
+						end
+						applyAccent(DEFAULT_SETTINGS.accent)
+						applyShadows()
+						if App.applyScale then
+							App.applyScale(true)
+						end
+						if App.syncSettings then
+							App.syncSettings()
+						end
+						persist()
+						Components.notify({
+							Title = "Settings reset",
+							Message = "Every preference is back to its factory value.",
+							Kind = "success",
+						})
+					end,
+				})
+			end,
+		})
+		y = y + M.touch + M.gap * 0.4
+
+		textLabel(card, {
+			Position = UDim2.fromOffset(cp, y),
+			Size = UDim2.new(1, -cp * 2, 0, noteHeight),
+			Text = "On touch devices the interface adapts to your screen and every page scrolls vertically.",
+			TextSize = M.small * 0.9,
+			TextColor3 = Palette.textDim,
+			FontFace = Faces.body,
+			Font = Enum.Font.Gotham,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			LineHeight = 1.2,
+			ZIndex = 5,
+		})
+	end
+
+	return page
+end
+
+-- CREDITS ----------------------------------------------------------------------
+local function buildMobileCredits()
+	local M = Mobile.metrics
+	local page, scroll = mobilePage("Credits")
+	local cp = M.pad * 0.85
+	local order = 0
+
+	order = order + 1
+	mobileHeading(scroll, order, "Credits", "The people, the stack and the policies behind Arena Hub.")
+
+	-- Hero ---------------------------------------------------------------------
+	order = order + 1
+	do
+		local cardHeight = M.touch * 2.5
+		local card = mobileCard(scroll, order, cardHeight)
+		card.Name = "CreditsHero"
+		card.ClipsDescendants = true
+		local heroGradient = gradient(card, mix(Palette.surface, Settings.accent, 0.2), Palette.backgroundDeep, 40)
+		onAccent(function(color)
+			heroGradient.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, mix(Palette.surface, color, 0.22)),
+				ColorSequenceKeypoint.new(1, Palette.backgroundDeep),
+			})
+		end)
+
+		local chipSize = M.touch * 0.85
+		Components.iconChip(card, {
+			Icon = "logo",
+			Size = chipSize,
+			Position = UDim2.fromOffset(cp, cp),
+			Transparency = 0.82,
+			IconColor = "white",
+			ZIndex = 5,
+		})
+		local textX = cp + chipSize + M.gap * 0.55
+		textLabel(card, {
+			Position = UDim2.fromOffset(textX, cp),
+			Size = UDim2.new(1, -(textX + cp), 0, M.body * 1.5),
+			Text = "ARENA HUB",
+			TextSize = M.body * 1.15,
+			TextColor3 = Palette.text,
+			FontFace = Faces.title,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 5,
+		})
+		textLabel(card, {
+			Position = UDim2.fromOffset(textX, cp + M.body * 1.45),
+			Size = UDim2.new(1, -(textX + cp), 0, M.small * 2),
+			Text = "Premium LuaU dashboard · v4.1.0",
+			TextSize = M.small,
+			TextColor3 = Palette.textMuted,
+			FontFace = Faces.body,
+			Font = Enum.Font.Gotham,
+			ZIndex = 5,
+		})
+		local chips = { { Text = "5 PAGES" }, { Text = "0 LIBRARIES" }, { Text = "UI ONLY" } }
+		local chipX = cp
+		for _, chip in ipairs(chips) do
+			local chipLabel = textLabel(card, {
+				Position = UDim2.fromOffset(chipX, cp + M.body * 1.45 + M.small * 2.4),
+				Size = UDim2.fromOffset(M.small * 6.4, M.small * 1.9),
+				Text = chip.Text,
+				TextSize = math.clamp(M.small * 0.66, 8.5, 10.5),
+				TextColor3 = Palette.textMuted,
+				FontFace = Faces.mono,
+				Font = Enum.Font.Code,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				ZIndex = 6,
+			})
+			corner(chipLabel, 6)
+			chipLabel.BackgroundColor3 = Palette.surfaceRaised
+			chipLabel.BackgroundTransparency = 0.35
+			chipLabel.BorderSizePixel = 0
+			stroke(chipLabel, Palette.border, 1, 0.3)
+			chipX = chipX + M.small * 6.4 + M.gap * 0.35
+		end
+	end
+
+	-- Members ------------------------------------------------------------------
+	local members = {
+		{ Name = "7z", Role = "FOUNDER · LEAD DEVELOPER", Desc = "Architecture, components and LuaU core.", Icon = "terminal", Link = "https://github.com/z-7z" },
+		{ Name = "Nova", Role = "INTERFACE DESIGNER", Desc = "Visual language, spacing and motion.", Icon = "palette", Link = "https://discord.gg/arenahub" },
+		{ Name = "Kairo", Role = "COMMUNITY LEAD", Desc = "Documentation, support and releases.", Icon = "discord", Link = "https://discord.gg/arenahub" },
+	}
+	for _, member in ipairs(members) do
+		order = order + 1
+		local height = M.touch * 1.9
+		local card = mobileCard(scroll, order, height)
+		card.Name = member.Name .. "Member"
+		local chipSize = M.touch * 0.78
+		Components.iconChip(card, {
+			Icon = member.Icon,
+			Size = chipSize,
+			Radius = M.radius * 0.8,
+			Position = UDim2.fromOffset(cp, (height - chipSize) / 2),
+			Transparency = 0.86,
+			ZIndex = 5,
+		})
+		local textX = cp + chipSize + M.gap * 0.55
+		textLabel(card, {
+			Position = UDim2.fromOffset(textX, height * 0.18),
+			Size = UDim2.new(1, -(textX + cp + M.touch * 1.5), 0, M.body * 1.35),
+			Text = member.Name,
+			TextSize = M.body,
+			TextColor3 = Palette.text,
+			FontFace = Faces.titleSoft,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 5,
+		})
+		local role = textLabel(card, {
+			Position = UDim2.fromOffset(textX, height * 0.18 + M.body * 1.25),
+			Size = UDim2.new(1, -(textX + cp + M.touch * 1.5), 0, M.small * 1.3),
+			Text = member.Role,
+			TextSize = math.max(M.small * 0.78, 9.8),
+			TextColor3 = Settings.accent,
+			FontFace = Faces.bodyBold,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 5,
+		})
+		onAccent(function(color)
+			role.TextColor3 = color
+		end)
+		textLabel(card, {
+			Position = UDim2.fromOffset(textX, height * 0.18 + M.body * 1.25 + M.small * 1.5),
+			Size = UDim2.new(1, -(textX + cp + M.touch * 0.4), 0, M.small * 1.4),
+			Text = member.Desc,
+			TextSize = M.small * 0.85,
+			TextColor3 = Palette.textMuted,
+			FontFace = Faces.body,
+			Font = Enum.Font.Gotham,
+			ZIndex = 5,
+		})
+		local memberIcon = M.touch * 0.6
+		local memberIconGap = M.gap * 0.3
+		Components.iconButton(card, {
+			Icon = "link",
+			Size = memberIcon,
+			IconSize = M.icon * 0.55,
+			Position = UDim2.new(1, -cp - memberIcon * 2 - memberIconGap, 0.5, -memberIcon / 2),
+			Color = Palette.textMuted,
+			ZIndex = 6,
+			OnClick = function()
+				copyText(member.Link, member.Name .. " link")
+			end,
+		})
+		Components.iconButton(card, {
+			Icon = "globe",
+			Size = memberIcon,
+			IconSize = M.icon * 0.55,
+			Position = UDim2.new(1, -cp - memberIcon, 0.5, -memberIcon / 2),
+			Color = Palette.textMuted,
+			ZIndex = 6,
+			OnClick = function()
+				copyText("https://github.com/z-7z/RandomGuis", "Repository")
+			end,
+		})
+	end
+
+	-- Community ----------------------------------------------------------------
+	order = order + 1
+	do
+		local buttonHeight = M.touch * 0.85
+		local cardHeight = cp * 2 + M.body * 1.4 + M.small * 3.6 + M.gap * 0.5 + buttonHeight * 3 + M.gap * 0.4 * 2
+		local card = mobileCard(scroll, order, cardHeight)
+		card.Name = "Community"
+		textLabel(card, {
+			Position = UDim2.fromOffset(cp, cp),
+			Size = UDim2.new(1, -cp * 2, 0, M.body * 1.4),
+			Text = "Community & source",
+			TextSize = M.body,
+			TextColor3 = Palette.text,
+			FontFace = Faces.bodyBold,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 5,
+		})
+		textLabel(card, {
+			Position = UDim2.fromOffset(cp, cp + M.body * 1.35),
+			Size = UDim2.new(1, -cp * 2, 0, M.small * 3.6),
+			Text = "An original interface. UI-only, no game hooks, distributed for educational use.",
+			TextSize = M.small * 0.9,
+			TextColor3 = Palette.textMuted,
+			FontFace = Faces.body,
+			Font = Enum.Font.Gotham,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			LineHeight = 1.2,
+			ZIndex = 5,
+		})
+		local links = {
+			{ Text = "GitHub", Icon = "github", Url = "https://github.com/z-7z/RandomGuis" },
+			{ Text = "Discord", Icon = "discord", Url = "https://discord.gg/arenahub" },
+			{ Text = "YouTube", Icon = "youtube", Url = "https://youtube.com/@arenahub" },
+		}
+		local y = cp + M.body * 1.35 + M.small * 3.6 + M.gap * 0.5
+		for _, link in ipairs(links) do
+			Components.button(card, {
+				Text = link.Text,
+				Icon = link.Icon,
+				Size = UDim2.new(1, -cp * 2, 0, buttonHeight),
+				Position = UDim2.fromOffset(cp, y),
+				TextSize = M.body * 0.75,
+				IconSize = M.icon * 0.65,
+				OnClick = function()
+					copyText(link.Url, link.Text .. " link")
+				end,
+			})
+			y = y + buttonHeight + M.gap * 0.4
+		end
+	end
+
+	return page
+end
+
+-- MOBILE SHELL -----------------------------------------------------------------
+local function buildMobileShell()
+	local parent = guiParent()
+	local existing = parent:FindFirstChild("ArenaHub")
+	if existing then
+		existing:Destroy()
+	end
+	local gui = create("ScreenGui", {
+		Name = "ArenaHub",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		DisplayOrder = 99,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	})
+	local attached = pcall(function()
+		gui.Parent = parent
+	end)
+	if not attached or not gui.Parent then
+		gui.Parent = PlayerGui
+	end
+	if type(Executor.protectGui) == "function" then
+		pcall(Executor.protectGui, gui)
+	end
+	App.gui = gui
+	App.mobile = true
+
+	local M = Mobile.metrics
+
+	local root = create("Frame", {
+		Name = "Root",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Parent = gui,
+	})
+	App.root = root
+
+	local window = create("Frame", {
+		Name = "Window",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -M.margin * 2, 1, -M.margin * 2),
+		BackgroundColor3 = Palette.background,
+		BorderSizePixel = 0,
+		ClipsDescendants = false,
+		ZIndex = 2,
+		Parent = root,
+	})
+	corner(window, M.radius)
+	gradient(window, Palette.background, Palette.backgroundDeep, 90)
+	local windowStroke = stroke(window, Settings.accent, 1, 0.62)
+	onAccent(function(color)
+		windowStroke.Color = color
+	end)
+	App.window = window
+	App.toastInset = M.nav + M.gap
+	App.minimized = false
+	App.setMinimized = function() end
+	App.applyScale = function() end
+	App.closeDropdown = nil
+
+	-- Header -------------------------------------------------------------------
+	local header = create("Frame", {
+		Name = "Header",
+		Size = UDim2.new(1, 0, 0, M.header),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 5,
+		Parent = window,
+	})
+	local headerLine = create("Frame", {
+		Position = UDim2.new(0, M.pad * 0.6, 0, M.header - 1),
+		Size = UDim2.new(1, -M.pad * 1.2, 0, 1),
+		BackgroundColor3 = Palette.border,
+		BorderSizePixel = 0,
+		ZIndex = 5,
+		Parent = header,
+	})
+	gradient(headerLine, Palette.border, Palette.border, 0, NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.5, 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	}))
+
+	local logoSize = M.header * 0.46
+	local logoX = M.pad * 0.7
+	local logoBox = create("Frame", {
+		Position = UDim2.fromOffset(logoX, (M.header - logoSize) / 2),
+		Size = UDim2.fromOffset(logoSize, logoSize),
+		BackgroundColor3 = Settings.accent,
+		BorderSizePixel = 0,
+		ZIndex = 6,
+		Parent = header,
+	})
+	corner(logoBox, logoSize * 0.28)
+	local logoFill = gradient(logoBox, Settings.accent, shade(Settings.accent, 0.55), 45)
+	Components.icon(logoBox, {
+		Icon = "logo",
+		Size = UDim2.fromOffset(logoSize * 0.55, logoSize * 0.55),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Color = Color3.new(1, 1, 1),
+		ZIndex = 7,
+	})
+	onAccent(function(color)
+		logoBox.BackgroundColor3 = color
+		logoFill.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, color),
+			ColorSequenceKeypoint.new(1, shade(color, 0.55)),
+		})
+	end)
+
+	local wordX = logoX + logoSize + M.gap * 0.5
+	local wordSize = math.clamp(M.body * 1.05, 14, 30)
+	textLabel(header, {
+		Position = UDim2.fromOffset(wordX, M.header * 0.22),
+		Size = UDim2.new(0.45, 0, 0, wordSize * 1.25),
+		Text = "ARENA",
+		TextSize = wordSize,
+		TextColor3 = Palette.text,
+		FontFace = Faces.title,
+		Font = Enum.Font.GothamBold,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		ZIndex = 6,
+	})
+	local accentWord = textLabel(header, {
+		Position = UDim2.fromOffset(wordX + wordSize * 4.2, M.header * 0.22),
+		Size = UDim2.new(0.2, 0, 0, wordSize * 1.25),
+		Text = "HUB",
+		TextSize = wordSize,
+		TextColor3 = Settings.accent,
+		FontFace = Faces.title,
+		Font = Enum.Font.GothamBold,
+		ZIndex = 6,
+	})
+	onAccent(function(color)
+		accentWord.TextColor3 = color
+	end)
+	textLabel(header, {
+		Position = UDim2.fromOffset(wordX + 1, M.header * 0.22 + wordSize * 1.2),
+		Size = UDim2.new(0.4, 0, 0, M.small * 1.1),
+		Text = "MOBILE EDITION",
+		TextSize = math.max(M.small * 0.78, 9.8),
+		TextColor3 = Palette.textDim,
+		FontFace = Faces.body,
+		Font = Enum.Font.Gotham,
+		ZIndex = 6,
+	})
+
+	local closeSize = math.clamp(M.header * 0.58, 34, 62)
+	local closeButton = Components.iconButton(header, {
+		Name = "CloseButton",
+		Icon = "close",
+		Position = UDim2.new(1, -M.pad * 0.7 - closeSize, 0.5, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Size = closeSize,
+		IconSize = closeSize * 0.42,
+		AccentHover = true,
+		ZIndex = 7,
+		OnClick = requestClose,
+	})
+	App.closeButton = closeButton
+
+	-- Compact status pill (FPS · ping)
+	local pillWidth = math.clamp(M.small * 8.6, 96, 190)
+	local statusPill = create("Frame", {
+		Name = "StatusBar",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -M.pad * 0.7 - closeSize - M.gap * 0.4, 0.5, 0),
+		Size = UDim2.fromOffset(pillWidth, M.small * 2.1),
+		BackgroundColor3 = Palette.backgroundDeep,
+		BorderSizePixel = 0,
+		ZIndex = 6,
+		Parent = header,
+	})
+	corner(statusPill, M.small)
+	stroke(statusPill, Palette.border, 1, 0.5)
+	local statusDot = create("Frame", {
+		Position = UDim2.new(0, M.small * 0.55, 0.5, 0),
+		Size = UDim2.fromOffset(M.small * 0.42, M.small * 0.42),
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundColor3 = Palette.success,
+		BorderSizePixel = 0,
+		ZIndex = 7,
+		Parent = statusPill,
+	})
+	corner(statusDot, M.small)
+
+	local fpsLabel = textLabel(statusPill, {
+		Position = UDim2.fromOffset(M.small * 1.35, 0),
+		Size = UDim2.new(0.5, -M.small, 1, 0),
+		Text = "-- FPS",
+		TextSize = math.max(M.small * 0.88, 10.2),
+		TextColor3 = Palette.textMuted,
+		FontFace = Faces.mono,
+		Font = Enum.Font.Code,
+		Visible = Settings.fps,
+		ZIndex = 7,
+	})
+	App.fpsLabel = fpsLabel
+	local pingLabel = textLabel(statusPill, {
+		Position = UDim2.new(0.5, 0, 0, 0),
+		Size = UDim2.new(0.5, -M.small * 0.55, 1, 0),
+		Text = "-- ms",
+		TextSize = math.max(M.small * 0.88, 10.2),
+		TextColor3 = Palette.textDim,
+		FontFace = Faces.mono,
+		Font = Enum.Font.Code,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 7,
+	})
+	App.pingLabel = pingLabel
+	App.statusBar = statusPill
+
+	-- Watermark ----------------------------------------------------------------
+	local watermark = create("Frame", {
+		Name = "Watermark",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, M.pad * 0.5, 1, -(M.nav + M.gap * 0.6)),
+		Size = UDim2.fromOffset(M.small * 9, M.small * 2.2),
+		BackgroundColor3 = Palette.background,
+		BackgroundTransparency = 0.12,
+		BorderSizePixel = 0,
+		Visible = Settings.watermark,
+		ZIndex = 20,
+		Parent = window,
+	})
+	corner(watermark, M.small)
+	local watermarkStroke = stroke(watermark, Settings.accent, 1, 0.55)
+	local watermarkDot = create("Frame", {
+		Position = UDim2.new(0, M.small * 0.55, 0.5, 0),
+		Size = UDim2.fromOffset(M.small * 0.45, M.small * 0.45),
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundColor3 = Settings.accent,
+		BorderSizePixel = 0,
+		ZIndex = 21,
+		Parent = watermark,
+	})
+	corner(watermarkDot, M.small)
+	textLabel(watermark, {
+		Position = UDim2.fromOffset(M.small * 1.25, 0),
+		Size = UDim2.new(1, -M.small * 3.4, 1, 0),
+		Text = "ARENA HUB",
+		TextSize = math.max(M.small * 0.78, 9.8),
+		TextColor3 = Palette.text,
+		FontFace = Faces.bodyBold,
+		Font = Enum.Font.GothamBold,
+		ZIndex = 21,
+	})
+	textLabel(watermark, {
+		Position = UDim2.new(1, -M.small * 3.1, 0, 0),
+		Size = UDim2.new(0, M.small * 2.6, 1, 0),
+		Text = "v4.1.0",
+		TextSize = math.max(M.small * 0.78, 9.8),
+		TextColor3 = Palette.textDim,
+		FontFace = Faces.mono,
+		Font = Enum.Font.Code,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 21,
+	})
+	onAccent(function(color)
+		watermarkStroke.Color = color
+		watermarkDot.BackgroundColor3 = color
+	end)
+	App.watermark = watermark
+
+	-- Page host ----------------------------------------------------------------
+	local pageHost = create("Frame", {
+		Name = "PageHost",
+		Position = UDim2.fromOffset(0, M.header),
+		Size = UDim2.new(1, 0, 1, -(M.header + M.nav)),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		ZIndex = 4,
+		Parent = window,
+	})
+	App.pageHost = pageHost
+
+	-- Bottom tab bar -----------------------------------------------------------
+	local navBar = create("Frame", {
+		Name = "NavBar",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 1, 0),
+		Size = UDim2.new(1, 0, 0, M.nav),
+		BackgroundColor3 = Palette.surface,
+		BorderSizePixel = 0,
+		ZIndex = 6,
+		Parent = window,
+	})
+	create("Frame", {
+		Position = UDim2.new(0, 0, 0, 0),
+		Size = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = Palette.border,
+		BorderSizePixel = 0,
+		ZIndex = 7,
+		Parent = navBar,
+	})
+
+	local tabs = {
+		{ Name = "Home", Icon = "home" },
+		{ Name = "Config", Icon = "config" },
+		{ Name = "Misc", Icon = "misc" },
+		{ Name = "Settings", Icon = "settings" },
+		{ Name = "Credits", Icon = "credits" },
+	}
+	local navWidth = math.min(M.viewport.X - M.margin * 2, 720)
+	local navInner = create("Frame", {
+		Name = "NavInner",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 0),
+		Size = UDim2.new(0, navWidth, 1, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 7,
+		Parent = navBar,
+	})
+	Nav.buttons = {}
+	Nav.order = {}
+	Nav.positions = {}
+	for index, tab in ipairs(tabs) do
+		local button = create("TextButton", {
+			Name = tab.Name .. "Tab",
+			Position = UDim2.new((index - 1) / #tabs, 0, 0, 0),
+			Size = UDim2.new(1 / #tabs, 0, 1, 0),
+			BackgroundColor3 = Palette.surfaceRaised,
+			BackgroundTransparency = 1,
+			AutoButtonColor = false,
+			Text = "",
+			BorderSizePixel = 0,
+			ZIndex = 7,
+			Parent = navInner,
+		})
+		corner(button, M.radius * 0.55)
+		local iconSize = M.icon * 0.85
+		local icon = Components.icon(button, {
+			Icon = tab.Icon,
+			Size = UDim2.fromOffset(iconSize, iconSize),
+			Position = UDim2.new(0.5, 0, 0, M.nav * 0.16),
+			AnchorPoint = Vector2.new(0.5, 0),
+			Color = Palette.textMuted,
+			ZIndex = 8,
+		})
+		local label = textLabel(button, {
+			Position = UDim2.fromOffset(0, M.nav * 0.16 + iconSize + M.gap * 0.2),
+			Size = UDim2.new(1, 0, 0, M.small * 1.3),
+			Text = tab.Name,
+			TextSize = math.max(M.small * 0.88, 10.2),
+			TextColor3 = Palette.textMuted,
+			FontFace = Faces.bodyBold,
+			Font = Enum.Font.GothamBold,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 8,
+		})
+		Nav.buttons[tab.Name] = { button = button, icon = icon, label = label, active = false }
+		table.insert(Nav.order, tab.Name)
+		button.Activated:Connect(function()
+			if Nav.show then
+				Nav.show(tab.Name)
+			end
+		end)
+	end
+	Nav.indicator = nil
+
+	-- Orientation / viewport safety: scale-based widths handle rotation, only the
+	-- page host and nav heights are fixed for this session.
+end
+
+local function buildMobile()
+	computeMobileMetrics()
+	buildMobileShell()
+	if not App.pageHost then
+		error("Arena Hub could not create its mobile page host")
+	end
+	buildMobileHome()
+	buildMobileConfig()
+	buildMobileMisc()
+	buildMobileSettings()
+	buildMobileCredits()
+end
+
+--================================================================================
+-- 10 · NAVIGATION, KEY BINDS & BOOT
 --================================================================================
 
 local function markNavigation(navKey)
@@ -4443,8 +6633,10 @@ function Nav.show(name, options)
 		return
 	end
 	local navKey = name
-	if name == "Config" or name == "Misc" or name == "Settings" then
-		navKey = "Pages"
+	if not (Nav.buttons and Nav.buttons[name]) then
+		if name == "Config" or name == "Misc" or name == "Settings" then
+			navKey = "Pages"
+		end
 	end
 	if App.minimized and App.setMinimized then
 		App.setMinimized(false)
@@ -4454,6 +6646,11 @@ function Nav.show(name, options)
 	end
 	if Nav.current == target and Nav.pageName == name then
 		markNavigation(navKey)
+		-- Re-tapping the active bottom tab returns the page to the top.
+		local scroll = Mobile and Mobile.scrolls and Mobile.scrolls[name]
+		if scroll and scroll.Parent and scroll.CanvasPosition and scroll.CanvasPosition.Y > 0 then
+			tween(scroll, { CanvasPosition = UDim2.new(0, 0, 0, 0) }, 0.25)
+		end
 		return
 	end
 
@@ -4524,6 +6721,9 @@ end
 
 local function currentNavKey()
 	local name = Nav.pageName or "Home"
+	if Nav.buttons and Nav.buttons[name] then
+		return name
+	end
 	if name == "Config" or name == "Misc" or name == "Settings" then
 		return "Pages"
 	end
@@ -4607,9 +6807,13 @@ local function startRuntime()
 
 	-- Welcome toast -----------------------------------------------------------
 	task.delay(1, function()
+		local message = "RightShift hides the interface · drag the header to move."
+		if IS_TOUCH_DEVICE then
+			message = "Tap the tabs below to switch pages · swipe to scroll."
+		end
 		Components.notify({
 			Title = "Arena Hub is ready",
-			Message = "RightShift hides the interface · drag the header to move.",
+			Message = message,
 			Kind = "success",
 		})
 	end)
@@ -4618,16 +6822,22 @@ end
 local function boot()
 	pcall(Storage.load)
 
-	buildInterface()
-	if not App.pageHost then
-		error("Arena Hub could not create its page host")
+	local mode = "desktop"
+	if IS_TOUCH_DEVICE then
+		mode = "mobile"
+		buildMobile()
+	else
+		buildInterface()
+		if not App.pageHost then
+			error("Arena Hub could not create its page host")
+		end
+		buildHome()
+		buildConfig()
+		buildMisc()
+		buildSettings()
+		buildCredits()
 	end
-
-	buildHome()
-	buildConfig()
-	buildMisc()
-	buildSettings()
-	buildCredits()
+	App.mode = mode
 
 	bindNavigationAccent()
 	if Nav.show then
@@ -4644,7 +6854,7 @@ local function boot()
 		environment = genv
 	end
 	environment.ArenaHub = {
-		Version = "4.0.0",
+		Version = "4.1.0",
 		Pages = { "Home", "Config", "Misc", "Settings", "Credits" },
 		Show = function(name)
 			if Nav.show then
@@ -4670,7 +6880,7 @@ local function boot()
 		end,
 	}
 
-	print("[Arena Hub] v4.0.0 initialised · 5 pages · UI-only build")
+	print("[Arena Hub] v4.1.0 initialised · 5 pages · " .. mode .. " layout · UI-only build")
 end
 
 local bootOk, bootError = pcall(boot)

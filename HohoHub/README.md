@@ -22,11 +22,12 @@ logic and no remote calls: this build is **UI-only** by design.
 
 | | |
 |---|---|
-| **Version** | `4.0.0` |
+| **Version** | `4.1.0` |
 | **Language** | Pure LuaU (compatible with Lua 5.1 syntax) |
 | **Dependencies** | None |
 | **Pages** | Home · Config · Misc · Settings · Credits |
-| **Canvas** | `960 × 620` design space, responsive `UIScale` |
+| **Canvas** | `960 × 620` desktop space, responsive `UIScale` |
+| **Touch layout** | Dedicated phone/tablet shell with a bottom tab bar |
 | **Persistence** | Optional JSON file through the executor file API |
 | **Icons** | 41 Iconify CDN icons, tinted at runtime |
 | **Toggle key** | `RightShift` |
@@ -42,7 +43,11 @@ logic and no remote calls: this build is **UI-only** by design.
 - **Working navigation** — animated page transitions, moving nav indicator,
   "Pages" dropdown and clickable feature cards.
 - **Truly functional settings** — six accent presets recolour the entire interface
-  live, UI scale slider, motion/shadow toggles, FPS counter, watermark and more.
+  live, motion/shadow toggles, FPS counter, watermark and more. The desktop shell
+  exposes a UI-scale slider; touch devices use adaptive typography instead.
+- **Phone and tablet layout** — touch devices automatically get a full-screen shell
+  with a compact header, scrolling pages, larger tap targets and a five-tab bottom
+  bar, while desktop keeps the floating 960 × 620 window.
 - **Profiles** — save, load and delete configuration presets that remember the
   accent, scale, toggles and interface preferences.
 - **Robust by construction** — every executor capability is probed and every call
@@ -58,6 +63,10 @@ logic and no remote calls: this build is **UI-only** by design.
 1. Copy the full contents of [`src/ArenaHub.lua`](src/ArenaHub.lua).
 2. Paste it into your executor's script editor and execute.
 3. The dashboard opens in the centre of your screen. Press `RightShift` to hide it.
+
+On a phone or tablet the same script detects the touch device and boots the mobile
+shell instead: full-screen layout, scrolling pages and a five-tab bar along the
+bottom edge. Nothing to configure — the desktop window is simply not created.
 
 One-line loader (host the script at the URL you trust):
 
@@ -77,7 +86,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/z-7z/RandomGuis/main/
 | **Home** | Welcome block, social shortcuts, promotional hero panel, three feature cards (Config / Misc / Settings), quick-tip strip |
 | **Config** | Saved profile list with empty state, load/delete actions, profile name field, auto-save and restore-on-launch toggles, storage panel with copy path and clear-all |
 | **Misc** | Copy Job ID, copy Discord invite, copy loader, notification tester, full keybind reference |
-| **Settings** | Accent swatches, live UI scale slider, animation and shadow toggles, status bar / FPS / watermark / notification switches, system info, reset and close actions |
+| **Settings** | Accent swatches, animation and shadow toggles, status bar / FPS / watermark / notification switches, system info, reset and close actions (desktop also gets a UI scale slider) |
 | **Credits** | Brand hero, team cards with links, community/source bar and UI-only notice |
 
 Navigation notes:
@@ -87,6 +96,8 @@ Navigation notes:
 - The three cards on the Home page are shortcuts to the matching pages.
 - The active tab is highlighted in the accent colour and the indicator slides
   underneath it.
+- On touch devices the three tabs are replaced by a five-tab bar (Home, Config,
+  Misc, Settings, Credits) pinned to the bottom of the screen.
 
 ---
 
@@ -100,7 +111,9 @@ Navigation notes:
 | Minimise button | Collapse the window to the header |
 | Close button | Confirmation dialog, then removes the interface |
 | Accent swatch | Recolours every accent-driven element instantly |
-| UI scale slider | `70% – 130%` on top of the automatic viewport scale |
+| UI scale slider | `70% – 130%` on top of the automatic viewport scale (desktop only) |
+| Swipe a page | Scroll the active page on touch devices |
+| Bottom tab | Jump straight to a page on touch devices |
 
 ---
 
@@ -184,7 +197,7 @@ hub.Show("Settings")            -- navigate to a page
 hub.Toggle()                    -- hide / show the interface
 hub.Notify("Title", "Message")  -- send a toast
 hub.Close()                     -- destroy the interface
-print(hub.Version)              -- "4.0.0"
+print(hub.Version)              -- "4.1.0"
 ```
 
 ---

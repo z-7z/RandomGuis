@@ -4,7 +4,8 @@ Every symptom below includes the fastest check and a fix. Start with the console
 Arena Hub always prints either
 
 ```
-[Arena Hub] v4.0.0 initialised · 5 pages · UI-only build
+[Arena Hub] v4.1.0 initialised · 5 pages · desktop layout · UI-only build
+[Arena Hub] v4.1.0 initialised · 5 pages · mobile layout · UI-only build
 ```
 
 or
@@ -114,6 +115,20 @@ Schema reference: [usage.md §8](usage.md) and [architecture.md §7](architectur
 | `-- ms` never updates | `Stats.Network.ServerStatsItem["Data Ping"]` is unavailable in this environment |
 | FPS is hidden | Settings → FPS counter is off |
 | Status bar disappeared | Settings → Status bar is off (turn it back on from Settings) |
+
+---
+
+## Touch / mobile
+
+| Symptom | Check | Fix |
+|---|---|---|
+| Desktop window appears on a phone | Console must say `mobile layout` | The shell needs `TouchEnabled = true` **and** `KeyboardEnabled = false`; with a bluetooth keyboard attached the script keeps the desktop shell |
+| Page cannot scroll | The executor must support `AutomaticCanvasSize` | Set `CanvasSize` manually in `mobilePage` if your client is old |
+| Bottom bar overlaps content | The page host is `1, -(header + nav)` | Lower `M.nav` or add `M.gap` to the scroll padding |
+| Text feels small on a very wide tablet | Metrics clamp at `touch 84`, `body 26` | Raise the clamps in `computeMobileMetrics()` |
+| No UI scale slider | Mobile shows `ADAPTIVE` by design | Tune the metric clamps instead; profiles saved on desktop still load |
+| Toast sits under the tab bar | `App.toastInset` is `nav + gap` | If you resize the bar, update `App.toastInset` in `buildMobileShell` |
+| Re-tap does not scroll to top | Only mobile pages register `Mobile.scrolls` | Desktop pages have no scroll frame |
 
 ---
 

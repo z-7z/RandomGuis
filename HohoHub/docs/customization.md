@@ -103,7 +103,7 @@ Text sizes are literal `TextSize` values on each label. The type scale is roughl
 | Home welcome title | `buildHome` → `"ARENA HUB"` label |
 | Watermark | `buildInterface` → `"ARENA HUB"` label |
 | Window title / credits hero | `buildCredits` → `"ARENA HUB"` |
-| Version strings | `v4.0.0` appears in the header pill, status bar, credits, API table and the boot print |
+| Version strings | `v4.1.0` appears in the header pill, status bar, credits, API table and the boot print |
 | Loader URL | `buildMisc` → the `copyText("loadstring…")` call |
 | File paths | `Storage.folder`, `Storage.file` |
 | ScreenGui name | `create("ScreenGui", { Name = "ArenaHub", … })` |
@@ -121,8 +121,8 @@ Position = UDim2.new(0, 66 + 74, 0, 13),   -- adjust to fit
 Rebrand the metadata too:
 
 ```lua
-environment.ArenaHub = { Version = "4.0.0", ... }
-print("[Arena Hub] v4.0.0 initialised …")
+environment.ArenaHub = { Version = "4.1.0", ... }
+print("[Arena Hub] v4.1.0 initialised …")
 ```
 
 ---
@@ -299,6 +299,45 @@ return math.clamp(scale, 0.45, math.max(ceiling, 0.45))
 ```
 
 Tune the divisors to make the dashboard larger or smaller by default.
+
+---
+
+### Mobile shell
+
+The touch layout does not use the `960 × 620` canvas. Its sizes come from
+`computeMobileMetrics()` in section `09 · Mobile layout`:
+
+```lua
+local basis = math.min(viewport.X, viewport.Y)
+M.touch = math.clamp(basis * 0.085, 42, 84)   -- tap target unit
+M.body  = math.clamp(basis / 46, 12, 26)      -- base text size
+M.nav   = math.clamp(basis * 0.118, 56, 112)  -- bottom bar height
+M.scale = math.clamp(basis / 780, 1, 1.6)     -- switch / slider component scale
+```
+
+| Intent | Change |
+|---|---|
+| Bigger tap targets | Raise the `touch` floor (e.g. `48`) |
+| Denser pages | Lower the `gap` divisor or the `small` floor |
+| Taller tab bar | Raise the `nav` divisor (`0.118 → 0.14`) |
+| Wider tablet column | Change `720` in `mobilePage` (`contentWidth`) |
+| Always use the desktop window | Set `local IS_TOUCH_DEVICE = false` |
+| Always use the mobile shell | Set `local IS_TOUCH_DEVICE = true` |
+
+Card heights in the mobile pages are computed with the same expressions used to
+place their children. If you add a row, add its height to the card's `cardHeight`
+expression as well, otherwise the card clips it.
+
+Mobile-specific components that accept tuning props:
+
+| Component | Extra props |
+|---|---|
+| `Components.card` | `Size`, `LayoutOrder`, `Shadow` |
+| `Components.button` | `Size`, `LayoutOrder`, `TextSize`, `IconSize` |
+| `Components.toggle` | `Scale`, `TextSize`, `DescSize` |
+| `Components.slider` | `Scale`, `TrackOffset`, `Height`, `TextSize` |
+| `Components.field` | `TextSize`, `IconSize` |
+| `Components.kbd` | `Width`, `Height`, `TextSize` |
 
 ---
 
